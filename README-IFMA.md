@@ -43,9 +43,13 @@ deve ser mantido em qualquer cópia).
   continuar — o app não tem banco de dados.
 - **Notas explicativas do Manual do TCU em cada seção**: ao abrir uma
   aba, aparece uma caixa azul com o que o Manual do TCU diz sobre
-  aquela seção (item 4.1.x), a base legal e o principal risco apontado
-  pelo TCU. As notas estão em `origem/notas-tcu.json` e o manual
-  completo, em `origem/manual-tcu-etp-somente.md`. **As notas são
+  aquela seção (capítulo 4.1), a base legal e o principal risco apontado
+  pelo TCU. Fonte: *Licitações & Contratos: Orientações e Jurisprudência
+  do TCU*, 5ª edição, Brasília: TCU, 2025, capítulo 4.1 (p. 223-289).
+  As notas estão em `origem/notas-tcu.json`; o capítulo 4.1 extraído
+  está em `origem/manual-tcu-etp-somente.md` e o manual completo, em
+  `origem/manual-tcu-licitacoes-contratos-5ed.md` (referência local, não
+  vai para o GitHub por ser um arquivo de 3,2 MB). **As notas são
   orientação para quem preenche e não entram no documento exportado.**
 
 ## Notas do Manual do TCU — mapeamento das seções

@@ -22,6 +22,8 @@ Cópias fiéis, sem alteração, do projeto original:
 | `LICENSE` | `LICENSE` |
 | `section-templates.json` | `frontend/public/data/section-templates.json` — as 13 seções do ETP e seus campos no original. **Atenção:** este arquivo foi reestruturado em 09/12/2026 para as 16 seções do ETP Digital / Compras.gov.br (modelo ETP 81/2026, UASG 158128, em `origem/etp-modelo-158128-000081-2026.pdf`) — já não é cópia fiel do original. |
 | `etp-modelo-158128-000081-2026.pdf` | Estudo Técnico Preliminar 81/2026 (UASG 158128), gerado pelo ETP Digital / Compras.gov.br — modelo da sequência de 16 seções adotada aqui. Arquivo de referência local, não vai para o GitHub (o envio em lote só aceita texto). |
+| `manual-tcu-etp-somente.md` | Capítulo 4.1, Estudo Técnico Preliminar, do Manual do TCU abaixo — fonte das notas explicativas de cada seção (`notas-tcu.json`). |
+| `manual-tcu-licitacoes-contratos-5ed.md` | *Licitações & Contratos: Orientações e Jurisprudência do TCU*, 5ª edição, Brasília: TCU, 2025, 1.017 p. Manual completo, referência local (não vai para o GitHub por ser um arquivo de 3,2 MB). |
 | `etpWizardSchema.ts` | `frontend/src/schemas/etpWizardSchema.ts` — regras de validação do assistente (tamanhos mínimos/máximos, UASG com 6 dígitos etc.) |
 | `prompts/orchestrator.yaml` | `backend/prompts/orchestrator.yaml` — prompt-base do orquestrador |
 | `prompts/legal.yaml` | `backend/prompts/legal.yaml` — conformidade legal (Lei 14.133/2021, IN SEGES/ME 40/2020) |

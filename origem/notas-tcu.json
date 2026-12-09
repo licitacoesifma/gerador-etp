@@ -1,6 +1,6 @@
 {
   "aviso": "Sequência das seções conforme o ETP Digital / Compras.gov.br — Estudo Técnico Preliminar 81/2026 (UASG 158128), arquivo origem/etp-modelo-158128-000081-2026.pdf. Cada nota indica o inciso correspondente do art. 18, § 1º, da Lei 14.133/2021.",
-  "fonte": "Manual do TCU — Planejamento da Contratação (capítulo 4.1, Estudo Técnico Preliminar), arquivo origem/manual-tcu-etp-somente.md. As notas são paráfrases fiéis do manual, com a base legal indicada; não substituem a leitura do manual nem a análise jurídica.",
+  "fonte": "Manual do TCU — Licitações & Contratos: Orientações e Jurisprudência do TCU, 5ª edição, Brasília: TCU, 2025, capítulo 4.1, Estudo Técnico Preliminar, p. 223-289 (arquivo origem/manual-tcu-licitacoes-contratos-5ed.md, referência local — o arquivo origem/manual-tcu-etp-somente.md é o capítulo 4.1 extraído desse manual). As notas são paráfrases fiéis do manual, com a base legal indicada; não substituem a leitura do manual nem a análise jurídica.",
   "itens_sem_aba_propria": [],
   "notas": [
     {
@@ -8,7 +8,7 @@
       "titulo": "Informações Básicas",
       "lei": "IN Seges/ME 58/2022, art. 9º — Sistema ETP Digital; Lei 14.133/2021, art. 18",
       "manual": "Manual do TCU, item 4.1",
-      "nota": "Registre a identificação do processo e da contratação: número do processo, órgão, UASG, unidade demandante e objeto. O ETP é o documento que identifica o problema a ser resolvido e a sua melhor solução, permitindo avaliar a viabilidade técnica e econômica da contratação e servindo de base para o termo de referência ou projeto básico.",
+      "nota": "Registre a identificação do processo e da contratação: número do processo, órgão, UASG, unidade demandante e objeto. O ETP é o documento que identifica o problema a ser resolvido e a sua melhor solução, permitindo avaliar a viabilidade técnica e econômica da contratação e servindo de base para o termo de referência ou projeto básico. Atenção: nem sempre o ETP será exigível — para a Administração federal, ele é dispensado na hipótese do art. 75, III, da Lei 14.133/2021 (licitação frustrada) e nas prorrogações de objeto de prestação continuada, e facultado nas hipóteses do art. 75, I, II, VII e VIII e na contratação de remanescente por rescisão (IN Seges/ME 58/2022, art. 14).",
       "risco": "ETP sem identificação do processo e do objeto não permite rastrear a contratação no processo nem no PCA."
     },
     {
@@ -30,7 +30,7 @@
     {
       "lei": "Lei 14.133/2021, art. 18, § 1º, III",
       "manual": "Manual do TCU, item 4.1.3",
-      "nota": "Requisitos são os elementos necessários para que o objeto atenda adequadamente à necessidade — nem especificações excessivas, desnecessárias ou irrelevantes, nem incompletas. Definam-se com as áreas requisitante e técnica, considerando as necessidades dos requisitantes e dos potenciais usuários. Verifique se o objeto está no catálogo eletrônico de padronização; a não utilização do catálogo deve ser justificada por escrito e anexada ao processo. Regra: não indicar marca, salvo nas hipóteses formalmente justificadas do art. 41, I, da Lei 14.133/2021.",
+      "nota": "Requisitos são os elementos necessários para que o objeto atenda adequadamente à necessidade — nem especificações excessivas, desnecessárias ou irrelevantes, nem incompletas. Definam-se com as áreas requisitante e técnica, considerando as necessidades dos requisitantes e dos potenciais usuários. Verifique se o objeto está no catálogo eletrônico de padronização; a não utilização do catálogo deve ser justificada por escrito e anexada ao processo. Regra: não indicar marca, salvo nas hipóteses formalmente justificadas do art. 41, I, da Lei 14.133/2021. Após o levantamento de mercado, se os requisitos exigidos restringirem muito a quantidade de potenciais fornecedores, avalie quais deles causam a restrição e se são de fato imprescindíveis. Amostras, provas de conceito e indicação de marcas ou modelos são medidas excepcionais, por restringirem a competitividade, e devem ser motivadas na fase de planejamento.",
       "risco": "Especificações excessivas limitam a competição e elevam o preço; especificações incompletas deixam o objeto indefinido.",
       "secao": 4,
       "titulo": "Descrição dos Requisitos da Contratação"
@@ -70,7 +70,7 @@
     {
       "lei": "Lei 14.133/2021, art. 18, § 1º, VIII — elemento obrigatório (§ 2º)",
       "manual": "Manual do TCU, item 4.1.8",
-      "nota": "Parcelar é dividir a solução em itens ou os itens em lotes, cada parte como objeto de licitação autônomo. O objetivo é ampliar a competição e a economicidade, desde que tecnicamente viável e economicamente vantajoso. Se a solução for divisível, analise a viabilidade técnica e a vantajosidade econômica e fundamente a decisão no ETP. O parcelamento pode ser inviável ou desvantajoso quando há perda de economia de escala, aumento dos custos globais ou prejuízo ao objeto — nesses casos, justifique o não parcelamento.",
+      "nota": "Parcelar é dividir a solução em itens ou os itens em lotes, cada parte como objeto de licitação autônomo. O objetivo é ampliar a competição e a economicidade, desde que tecnicamente viável e economicamente vantajoso. Se a solução for divisível, analise a viabilidade técnica e a vantajosidade econômica e fundamente a decisão no ETP. O parcelamento pode ser inviável ou desvantajoso quando há perda de economia de escala, aumento dos custos globais ou prejuízo ao objeto — nesses casos, justifique o não parcelamento. Teste prático do TCU (Acórdão 4039/2020-Plenário): a solução deve ser parcelada quando as respostas forem positivas às quatro perguntas — (I) é tecnicamente viável dividir a solução? (II) é economicamente viável dividir? (III) não há perda de escala ao dividir? (IV) há melhor aproveitamento do mercado e ampliação da competitividade ao dividir?",
       "risco": "Não parcelar sem justificar, ou parcelar sem avaliar escala e mercado, concentra o mercado e eleva o valor desembolsado.",
       "secao": 9,
       "titulo": "Justificativa para o Parcelamento ou não da Solução"
@@ -102,7 +102,7 @@
     {
       "lei": "Lei 14.133/2021, art. 18, § 1º, X",
       "manual": "Manual do TCU, item 4.1.10",
-      "nota": "Descreva as medidas que a Administração precisa tomar para viabilizar a execução contratual, a serem concluídas antes de iniciada a execução do contrato — inclusive a capacitação de servidores ou empregados para fiscalização e gestão contratual. Os custos dessas providências devem ser considerados na análise que determina a solução escolhida.",
+      "nota": "Descreva as medidas que a Administração precisa tomar para viabilizar a execução contratual, a serem concluídas antes de iniciada a execução do contrato — inclusive a capacitação de servidores ou empregados para fiscalização e gestão contratual. Os custos dessas providências devem ser considerados na análise que determina a solução escolhida. Exemplos da IN Seges/ME 58/2022, art. 9º, XI: adaptações no ambiente do órgão ou da entidade, necessidade de obtenção de licenças, outorgas ou autorizações, e capacitação de servidores ou empregados para fiscalização e gestão contratual.",
       "risco": "Deixar providências para depois da assinatura do contrato atrasa a execução ou impede o início da prestação.",
       "secao": 13,
       "titulo": "Providências a serem Adotadas"
