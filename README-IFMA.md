@@ -26,13 +26,16 @@ deve ser mantido em qualquer cópia).
   você preencheu. Funciona **sem chave de API e sem internet**. Não
   inventa leis, valores, datas ou processos — o que falta aparece como
   `[PREENCHER: ...]` para você revisar.
-- **Melhoria por IA (opcional)**: na barra lateral, em “🔑 Chave da OpenAI
-  — modo IA”, cole a sua chave (começa com `sk-`), escolha o modelo e clique
-  em “Ativar modo IA” — há também um botão “Testar chave”. A chave fica só
-  naquela sessão, não é salva em arquivo nem vai para o GitHub; para deixar
-  a IA sempre ativa, configure `OPENAI_API_KEY` nos Secrets do Streamlit
-  Cloud. Sem chave, o botão “Melhorar com IA” avisa e o modelo offline
-  continua funcionando.
+- **Melhoria por IA (opcional)**: na barra lateral, em “🔑 Chave de IA
+  — modo IA”, escolha o provedor — OpenAI (gpt-4o-mini, gpt-4o), Google
+  Gemini (gemini-2.5-flash, gemini-2.5-pro, gemini-2.0-flash) ou Anthropic
+  Claude (claude-sonnet-4-5, claude-haiku-4-5, claude-opus-4-1) —, cole a
+  sua chave, escolha o modelo e clique em “Ativar modo IA” — há também um
+  botão “Testar chave”. A chave fica só naquela sessão, não é salva em
+  arquivo nem vai para o GitHub; para deixar a IA sempre ativa, configure
+  `OPENAI_API_KEY`, `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY` nos Secrets do
+  Streamlit Cloud. Sem chave, o botão “Melhorar com IA” avisa e o modelo
+  offline continua funcionando.
 - **Exportação**: PDF, DOCX (Word), JSON e Markdown.
 - **Salvar / carregar**: baixe o ETP em JSON e carregue depois para
   continuar — o app não tem banco de dados.

@@ -19,10 +19,11 @@ Base fiel ao ETP Express (ver origem/CREDITS.md):
 Modos de geração:
 1. Modelo offline (sempre disponível): monta texto-base a partir do que
    você preencheu. NÃO inventa leis, valores, datas ou processos.
-2. Melhoria por IA (opcional): usa a API da OpenAI se houver chave —
-   digite a sua na barra lateral (“Chave da OpenAI — modo IA”, só nesta
-   sessão) ou configure OPENAI_API_KEY em .streamlit/secrets.toml
-   ou na variável de ambiente.
+2. Melhoria por IA (opcional): usa a API do provedor escolhido na barra
+   lateral — OpenAI, Google Gemini ou Anthropic Claude. Digite a sua chave
+   na barra lateral (“Chave de IA — modo IA”, só nesta sessão) ou configure
+   OPENAI_API_KEY / GEMINI_API_KEY / ANTHROPIC_API_KEY em
+   .streamlit/secrets.toml ou na variável de ambiente.
 
 AVISO: sistema assistivo. Não substitui análise jurídica nem a
 responsabilidade administrativa. Verifique tudo antes do uso oficial.
@@ -319,58 +320,141 @@ def fill_all_with_model():
 
 
 # ---------------------------------------------------------------------------
-# Melhoria por IA (opcional — só com OPENAI_API_KEY)
+# Melhoria por IA (opcional — OpenAI, Google Gemini ou Anthropic Claude)
 # Prompts de origem/prompts/: orquestrador + legal + anti-alucinação + clareza.
+# A chave é digitada pelo usuário na barra lateral (só nesta sessão) ou
+# vem de st.secrets / variável de ambiente. Nada é salvo em arquivo.
 # ---------------------------------------------------------------------------
-def openai_key() -> str:
-    """Prioridade da chave: 1) digitada pelo usuário na barra lateral
-    (só nesta sessão, não é salva em arquivo nem enviada ao GitHub),
-    2) st.secrets (Streamlit Cloud), 3) variável de ambiente."""
-    user_key = (st.session_state.get("openai_api_key") or "").strip()
+AI_PROVIDERS = {
+    "openai": {
+        "label": "OpenAI (ChatGPT)",
+        "models": ["gpt-4o-mini", "gpt-4o"],
+        "key_prefix": "sk-",
+        "key_help": "Chave da OpenAI, começa com sk-. Pegue em platform.openai.com/api-keys",
+        "env_key": "OPENAI_API_KEY",
+        "env_model": "OPENAI_MODEL",
+    },
+    "gemini": {
+        "label": "Google Gemini",
+        "models": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+        "key_prefix": "",
+        "key_help": "Chave do Google AI Studio (aistudio.google.com), geralmente começa com AIza",
+        "env_key": "GEMINI_API_KEY",
+        "env_model": "GEMINI_MODEL",
+    },
+    "claude": {
+        "label": "Anthropic Claude",
+        "models": ["claude-sonnet-4-5", "claude-haiku-4-5", "claude-opus-4-1"],
+        "key_prefix": "sk-ant-",
+        "key_help": "Chave da Anthropic Console (console.anthropic.com), começa com sk-ant-",
+        "env_key": "ANTHROPIC_API_KEY",
+        "env_model": "ANTHROPIC_MODEL",
+    },
+}
+
+
+def ai_provider() -> str:
+    return st.session_state.get("ai_provider", "openai")
+
+
+def ai_keys() -> dict:
+    keys = st.session_state.get("ai_api_keys")
+    if not isinstance(keys, dict):
+        keys = {}
+        # Compatibilidade: chave OpenAI antiga, digitada na versão anterior.
+        old = (st.session_state.get("openai_api_key") or "").strip()
+        if old:
+            keys["openai"] = old
+        st.session_state["ai_api_keys"] = keys
+    return keys
+
+
+def ai_key(provider: str = None) -> str:
+    """Prioridade da chave do provedor: 1) digitada pelo usuário na barra
+    lateral (só nesta sessão), 2) st.secrets, 3) variável de ambiente."""
+    provider = provider or ai_provider()
+    user_key = (ai_keys().get(provider) or "").strip()
     if user_key:
         return user_key
+    cfg = AI_PROVIDERS[provider]
     try:
-        key = st.secrets.get("OPENAI_API_KEY", "")
+        key = st.secrets.get(cfg["env_key"], "")
     except Exception:
         key = ""
-    return key or os.environ.get("OPENAI_API_KEY", "")
+    return key or os.environ.get(cfg["env_key"], "")
 
 
-def openai_key_source() -> str:
-    """De onde veio a chave ativa: 'usuario', 'secrets', 'ambiente' ou ''."""
-    if (st.session_state.get("openai_api_key") or "").strip():
+def ai_key_source(provider: str = None) -> str:
+    provider = provider or ai_provider()
+    if (ai_keys().get(provider) or "").strip():
         return "usuario"
+    cfg = AI_PROVIDERS[provider]
     try:
-        if st.secrets.get("OPENAI_API_KEY", ""):
+        if st.secrets.get(cfg["env_key"], ""):
             return "secrets"
     except Exception:
         pass
-    if os.environ.get("OPENAI_API_KEY", ""):
+    if os.environ.get(cfg["env_key"], ""):
         return "ambiente"
     return ""
 
 
+def ai_model(provider: str = None) -> str:
+    provider = provider or ai_provider()
+    model = st.session_state.get("ai_model", "")
+    if model in AI_PROVIDERS[provider]["models"]:
+        return model
+    return AI_PROVIDERS[provider]["models"][0]
+
+
+# Compatibilidade com o código anterior (só OpenAI).
+def openai_key() -> str:
+    return ai_key("openai")
+
+
+def openai_key_source() -> str:
+    return ai_key_source("openai")
+
+
 def openai_model() -> str:
-    return st.session_state.get("openai_model", "gpt-4o-mini")
+    return ai_model("openai")
+
+
+def test_ai_key(provider: str, key: str) -> tuple:
+    """Testa a chave com uma chamada leve de listagem de modelos."""
+    import requests
+
+    label = AI_PROVIDERS[provider]["label"]
+    try:
+        if provider == "openai":
+            resp = requests.get(
+                "https://api.openai.com/v1/models",
+                headers={"Authorization": f"Bearer {key}"},
+                timeout=15,
+            )
+        elif provider == "gemini":
+            resp = requests.get(
+                "https://generativelanguage.googleapis.com/v1beta/models",
+                params={"key": key, "pageSize": 1},
+                timeout=15,
+            )
+        else:  # claude
+            resp = requests.get(
+                "https://api.anthropic.com/v1/models",
+                headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+                timeout=15,
+            )
+    except Exception as exc:
+        return False, f"Não consegui falar com {label}: {exc}"
+    if resp.status_code == 200:
+        return True, "Chave válida. Modo IA ativado."
+    if resp.status_code in (401, 403):
+        return False, f"Chave inválida (HTTP {resp.status_code}). Confira se copiou a chave completa do {label}."
+    return False, f"{label} respondeu HTTP {resp.status_code}: {resp.text[:200]}"
 
 
 def test_openai_key(key: str) -> tuple:
-    """Testa a chave com um GET leve em /v1/models. Retorna (ok, mensagem)."""
-    import requests
-
-    try:
-        resp = requests.get(
-            "https://api.openai.com/v1/models",
-            headers={"Authorization": f"Bearer {key}"},
-            timeout=15,
-        )
-    except Exception as exc:
-        return False, f"Não consegui falar com a OpenAI: {exc}"
-    if resp.status_code == 200:
-        return True, "Chave válida. Modo IA ativado."
-    if resp.status_code == 401:
-        return False, "Chave inválida (HTTP 401). Confira se copiou a chave completa, começando com sk-."
-    return False, f"OpenAI respondeu HTTP {resp.status_code}: {resp.text[:200]}"
+    return test_ai_key("openai", key)
 
 
 AI_SYSTEM_PROMPT = (
@@ -387,40 +471,78 @@ AI_SYSTEM_PROMPT = (
 
 
 def improve_with_ai(text: str, section_title: str) -> tuple:
-    """Retorna (ok, texto_ou_erro)."""
+    """Retorna (ok, texto_ou_erro), no provedor escolhido na barra lateral."""
     import requests
 
-    key = openai_key()
+    provider = ai_provider()
+    cfg = AI_PROVIDERS[provider]
+    key = ai_key(provider)
     if not key:
-        return False, "Sem chave OpenAI configurada (secrets ou variável OPENAI_API_KEY)."
+        return False, f"Sem chave do {cfg['label']}. Digite a sua chave na barra lateral e clique em “Ativar modo IA”."
+    model = ai_model(provider)
+    if ai_key_source(provider) != "usuario":
+        try:
+            model = st.secrets.get(cfg["env_model"], model)
+        except Exception:
+            pass
+    user_text = f"Seção: {section_title}\n\nTexto:\n{text}"
     try:
-        model = openai_model()
-        if openai_key_source() != "usuario":
-            try:
-                model = st.secrets.get("OPENAI_MODEL", model)
-            except Exception:
-                pass
+        if provider == "openai":
+            resp = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": AI_SYSTEM_PROMPT},
+                        {"role": "user", "content": user_text},
+                    ],
+                    "temperature": 0.3,
+                },
+                timeout=60,
+            )
+            if resp.status_code != 200:
+                return False, f"{cfg['label']} respondeu HTTP {resp.status_code}: {resp.text[:300]}"
+            return True, resp.json()["choices"][0]["message"]["content"].strip()
+        if provider == "gemini":
+            resp = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                params={"key": key},
+                headers={"Content-Type": "application/json"},
+                json={
+                    "system_instruction": {"parts": [{"text": AI_SYSTEM_PROMPT}]},
+                    "contents": [{"parts": [{"text": user_text}]}],
+                    "generationConfig": {"temperature": 0.3},
+                },
+                timeout=60,
+            )
+            if resp.status_code != 200:
+                return False, f"{cfg['label']} respondeu HTTP {resp.status_code}: {resp.text[:300]}"
+            return True, resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        # claude
         resp = requests.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": key,
+                "anthropic-version": "2023-06-01",
+                "Content-Type": "application/json",
+            },
             json={
                 "model": model,
-                "messages": [
-                    {"role": "system", "content": AI_SYSTEM_PROMPT},
-                    {"role": "user", "content": f"Seção: {section_title}\n\nTexto:\n{text}"},
-                ],
+                "max_tokens": 4000,
+                "system": AI_SYSTEM_PROMPT,
+                "messages": [{"role": "user", "content": user_text}],
                 "temperature": 0.3,
             },
             timeout=60,
         )
-    except Exception as exc:
-        return False, f"Falha ao chamar a OpenAI: {exc}"
-    if resp.status_code != 200:
-        return False, f"OpenAI respondeu HTTP {resp.status_code}: {resp.text[:300]}"
-    try:
-        return True, resp.json()["choices"][0]["message"]["content"].strip()
+        if resp.status_code != 200:
+            return False, f"{cfg['label']} respondeu HTTP {resp.status_code}: {resp.text[:300]}"
+        return True, resp.json()["content"][0]["text"].strip()
     except (KeyError, IndexError, ValueError):
-        return False, "Resposta inesperada da OpenAI."
+        return False, f"Resposta inesperada do {cfg['label']}."
+    except Exception as exc:
+        return False, f"Falha ao chamar {cfg['label']}: {exc}"
 
 
 # ---------------------------------------------------------------------------
@@ -642,8 +764,8 @@ def render_section_tab(section: dict):
         fill_section_with_model(number)
         st.rerun()
     if col2.button("Melhorar esta seção com IA", key=f"ai_{number}", use_container_width=True):
-        if not openai_key():
-            st.error("Sem chave OpenAI. Digite a sua chave na barra lateral, em “🔑 Chave da OpenAI — modo IA”, e clique em “Ativar modo IA”. O modelo offline continua disponível.")
+        if not openai_key() and not ai_key():
+            st.error("Sem chave de IA. Escolha o provedor na barra lateral, em “🔑 Chave de IA — modo IA”, digite a sua chave e clique em “Ativar modo IA”. O modelo offline continua disponível.")
         else:
             texts = []
             for field in section.get("fields", []):
@@ -769,56 +891,72 @@ def main():
         page = st.radio("Navegação", ["Gerar ETP", "Exportar e salvar"], index=0)
         st.divider()
 
-        # --- Chave da OpenAI (modo IA): espaço para o usuário digitar a chave ---
-        st.subheader("🔑 Chave da OpenAI — modo IA")
-        source = openai_key_source()
+        # --- Chave de IA (modo IA): OpenAI, Gemini ou Claude ---
+        st.subheader("🔑 Chave de IA — modo IA")
+        if "ai_provider" not in st.session_state:
+            st.session_state["ai_provider"] = "openai"
+        if "ai_api_keys" not in st.session_state:
+            st.session_state["ai_api_keys"] = {}
+        if "ai_model" not in st.session_state:
+            st.session_state["ai_model"] = "gpt-4o-mini"
+        provider = st.selectbox(
+            "Provedor de IA",
+            list(AI_PROVIDERS.keys()),
+            format_func=lambda p: AI_PROVIDERS[p]["label"],
+            index=list(AI_PROVIDERS.keys()).index(st.session_state.get("ai_provider", "openai")),
+            key="ai_provider_select",
+        )
+        st.session_state["ai_provider"] = provider
+        cfg = AI_PROVIDERS[provider]
+        source = ai_key_source(provider)
         if source == "usuario":
-            st.success("✅ Modo IA ativado com a sua chave.")
+            st.success(f"✅ Modo IA ativado com a sua chave ({cfg['label']}).")
         elif source:
             st.success(f"✅ Modo IA ativado (chave dos Secrets, origem: {source}).")
         else:
             st.info("Modo IA desligado. Funciona só com o modelo offline.")
-        if "openai_api_key" not in st.session_state:
-            st.session_state["openai_api_key"] = ""
-        if "openai_model" not in st.session_state:
-            st.session_state["openai_model"] = "gpt-4o-mini"
-        typed_key = st.text_input(
-            "Sua chave da OpenAI",
-            value=st.session_state.get("openai_api_key", ""),
-            type="password",
-            placeholder="sk-...",
-            help="Cole aqui a sua chave (começa com sk-). Ela fica só nesta sessão, no seu navegador — não é salva em arquivo, não vai para o GitHub e some ao fechar a aba.",
-            key="openai_key_input",
-        )
-        st.session_state["openai_model"] = st.selectbox(
+        models = cfg["models"]
+        current_model = ai_model(provider)
+        st.session_state["ai_model"] = st.selectbox(
             "Modelo",
-            ["gpt-4o-mini", "gpt-4o"],
-            index=["gpt-4o-mini", "gpt-4o"].index(st.session_state.get("openai_model", "gpt-4o-mini")),
-            help="gpt-4o-mini é o mais barato e já é suficiente para melhorar o texto das seções.",
+            models,
+            index=models.index(current_model),
+            help="Escolha o modelo desse provedor. O primeiro da lista é o recomendado (mais barato / rápido).",
+        )
+        typed_key = st.text_input(
+            f"Sua chave — {cfg['label']}",
+            value=ai_keys().get(provider, ""),
+            type="password",
+            placeholder="sk-... / sk-ant-... / AIza...",
+            help=f"{cfg['key_help']}. Ela fica só nesta sessão, no seu navegador — não é salva em arquivo, não vai para o GitHub e some ao fechar a aba.",
+            key=f"ai_key_input_{provider}",
         )
         col_key1, col_key2 = st.columns(2)
         if col_key1.button("Ativar modo IA", use_container_width=True):
             key = (typed_key or "").strip()
-            if not key.startswith("sk-"):
-                st.error("Chave inválida: ela deve começar com sk-.")
+            prefix = cfg["key_prefix"]
+            if prefix and not key.startswith(prefix):
+                st.error(f"Chave inválida: a chave do {cfg['label']} deve começar com {prefix}.")
+            elif not key:
+                st.error("Digite a chave primeiro.")
             else:
-                st.session_state["openai_api_key"] = key
+                ai_keys()[provider] = key
                 st.success("Chave salva nesta sessão. Modo IA ativado.")
                 st.rerun()
         if col_key2.button("Testar chave", use_container_width=True):
-            key = (typed_key or "").strip() or openai_key()
+            key = (typed_key or "").strip() or ai_key(provider)
             if not key:
                 st.warning("Digite a chave primeiro.")
             else:
                 with st.spinner("Testando..."):
-                    ok, msg = test_openai_key(key)
+                    ok, msg = test_ai_key(provider, key)
                 (st.success if ok else st.error)(msg)
-        if st.session_state.get("openai_api_key"):
+        if ai_keys().get(provider):
             if st.button("Remover minha chave", use_container_width=True):
-                st.session_state["openai_api_key"] = ""
+                ai_keys().pop(provider, None)
                 st.success("Chave removida desta sessão. Modo IA desligado.")
                 st.rerun()
-        st.caption("🔒 A chave digitada aqui não é gravada em nenhum arquivo nem enviada ao GitHub. Para deixar a IA sempre ativa no Streamlit Cloud, use Advanced settings → Secrets com OPENAI_API_KEY.")
+        st.caption("🔒 A chave digitada aqui não é gravada em nenhum arquivo nem enviada ao GitHub. Para deixar a IA sempre ativa no Streamlit Cloud, use Advanced settings → Secrets com OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.")
         st.divider()
         done, total = mandatory_progress(st.session_state["etp"])
         st.metric("Seções mínimas", f"{done}/{total} campos")
