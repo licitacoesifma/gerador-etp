@@ -41,7 +41,7 @@ Ou exporte a variável de ambiente correspondente.
 
 ## Estrutura
 
-- `app.py` — app completo: 13 seções, validação, modelo offline,
+- `app.py` — app completo: 16 seções, validação, modelo offline,
   melhoria por IA, exportação PDF/DOCX/JSON/Markdown, salvar/carregar.
 - Os dados das seções vêm de `../origem/section-templates.json`
   (o mesmo arquivo do ETP Express original).

@@ -7,12 +7,13 @@ STANDALONE: não precisa de backend NestJS, Postgres, Redis nem login.
 Os dados vivem na sessão do navegador; salve em JSON para não perder.
 
 Base fiel ao ETP Express (ver origem/CREDITS.md):
-- 13 seções e campos: origem/section-templates.json (o mesmo arquivo do
-  frontend React original).
+- 16 seções e campos: origem/section-templates.json, na sequência do
+  ETP Digital / Compras.gov.br (modelo: origem/etp-modelo-158128-000081-2026.pdf,
+  ETP 81/2026, UASG 158128).
 - Regras de validação: origem/etpWizardSchema.ts (título 5–200, objeto
   10–500, justificativa mín. 50, UASG com 6 dígitos, valores >= 0).
-- Seções mínimas obrigatórias: I, IV, VI, VIII e XIII (isRequired=true
-  no JSON original).
+- Seções mínimas obrigatórias (Lei 14.133/2021, art. 18, § 2º — incisos
+  I, IV, VI, VIII e XIII): seções 2, 7, 8, 9 e 15 (isRequired=true).
 - Prompts de IA (quando há chave OpenAI): origem/prompts/*.yaml
   (orquestrador, legal, anti-alucinação, clareza).
 
@@ -103,19 +104,22 @@ DYNAMIC_FIELDS = {
 }
 
 FALLBACK_SECTIONS = [
-    (1, "I - Necessidade da Contratação"),
-    (2, "II - Objetivos da Contratação"),
-    (3, "III - Descrição da Solução"),
-    (4, "IV - Requisitos da Contratação"),
-    (5, "V - Levantamento de Mercado"),
-    (6, "VI - Estimativa de Preços"),
-    (7, "VII - Justificativa para o Parcelamento ou não da Solução"),
-    (8, "VIII - Adequação Orçamentária"),
-    (9, "IX - Resultados Pretendidos"),
-    (10, "X - Providências a serem Adotadas"),
-    (11, "XI - Possíveis Impactos Ambientais"),
-    (12, "XII - Declaração de Viabilidade"),
-    (13, "XIII - Contratações Correlatas e/ou Interdependentes"),
+    (1, "1. Informações Básicas"),
+    (2, "2. Descrição da necessidade"),
+    (3, "3. Área requisitante"),
+    (4, "4. Descrição dos Requisitos da Contratação"),
+    (5, "5. Levantamento de Mercado"),
+    (6, "6. Descrição da solução como um todo"),
+    (7, "7. Estimativa das Quantidades a serem Contratadas"),
+    (8, "8. Estimativa do Valor da Contratação"),
+    (9, "9. Justificativa para o Parcelamento ou não da Solução"),
+    (10, "10. Contratações Correlatas e/ou Interdependentes"),
+    (11, "11. Alinhamento entre a Contratação e o Planejamento"),
+    (12, "12. Benefícios a serem alcançados com a contratação"),
+    (13, "13. Providências a serem Adotadas"),
+    (14, "14. Possíveis Impactos Ambientais"),
+    (15, "15. Declaração de Viabilidade"),
+    (16, "16. Responsáveis"),
 ]
 
 DISCLAIMER = (
@@ -130,7 +134,7 @@ st.set_page_config(page_title="Gerador de ETP — IFMA", page_icon="📄", layou
 
 
 # ---------------------------------------------------------------------------
-# Carregamento das 13 seções (origem/section-templates.json)
+# Carregamento das 16 seções (origem/section-templates.json)
 # ---------------------------------------------------------------------------
 @st.cache_data
 def load_section_templates():
@@ -140,7 +144,7 @@ def load_section_templates():
         return sorted(data, key=lambda s: s.get("number", 99))
     except Exception:
         return [
-            {"number": n, "title": t, "description": "", "isRequired": n in (1, 4, 6, 8, 13), "fields": []}
+            {"number": n, "title": t, "description": "", "isRequired": n in (2, 7, 8, 9, 15), "fields": []}
             for n, t in FALLBACK_SECTIONS
         ]
 
@@ -238,18 +242,18 @@ def validate(etp: dict) -> list:
     uasg = (etp.get("uasg") or "").strip()
     if uasg and (not uasg.isdigit() or len(uasg) != UASG_LEN):
         errors.append("UASG: deve conter exatamente 6 dígitos numéricos.")
-    just = (sec_value(1, "justification") or "").strip()
+    just = (sec_value(2, "justification") or "").strip()
     if just and len(just) < JUSTIFICATIVA_MIN:
-        errors.append(f"Seção I — Justificativa: mínimo de {JUSTIFICATIVA_MIN} caracteres.")
+        errors.append(f"Seção 2 — Justificativa: mínimo de {JUSTIFICATIVA_MIN} caracteres.")
     if just and len(just) > JUSTIFICATIVA_MAX:
-        errors.append(f"Seção I — Justificativa: máximo de {JUSTIFICATIVA_MAX} caracteres.")
-    valor = sec_value(6, "estimated_value")
+        errors.append(f"Seção 2 — Justificativa: máximo de {JUSTIFICATIVA_MAX} caracteres.")
+    valor = sec_value(8, "estimated_value")
     if valor not in ("", None):
         try:
             if float(valor) < 0:
-                errors.append("Seção VI — Valor estimado: deve ser maior ou igual a 0.")
+                errors.append("Seção 8 — Valor estimado: deve ser maior ou igual a 0.")
         except (TypeError, ValueError):
-            errors.append("Seção VI — Valor estimado: informe um número.")
+            errors.append("Seção 8 — Valor estimado: informe um número.")
     for section in SECTIONS:
         if not section.get("isRequired"):
             continue
@@ -289,11 +293,10 @@ def model_text(number: int, etp: dict) -> dict:
     orgao = (etp.get("orgao") or "[PREENCHER: órgão/entidade]").strip() or "[PREENCHER: órgão/entidade]"
     objeto = (etp.get("objeto") or "[PREENCHER: objeto da contratação]").strip() or "[PREENCHER: objeto da contratação]"
     unidade = (etp.get("unidade") or "a unidade demandante").strip() or "a unidade demandante"
-    valor = sec_value(6, "estimated_value")
-    valor_txt = brl(valor) if valor not in ("", None) else "[PREENCHER: valor estimado]"
-    fonte = (sec_value(8, "budget_source") or "[PREENCHER: fonte orçamentária]").strip() or "[PREENCHER: fonte orçamentária]"
+    valor = sec_value(8, "estimated_value")
     texts = {
-        1: {
+        1: {"numero_processo": "[PREENCHER: número do processo SUAP da contratação.]"},
+        2: {
             "description": (
                 f"A presente contratação destina-se a atender à necessidade de {unidade} "
                 f"do(a) {orgao}, consistente em: {objeto}. A ausência da contratação "
@@ -308,32 +311,37 @@ def model_text(number: int, etp: dict) -> dict:
                 f"esperados e os riscos de não contratar.]"
             ),
         },
-        2: {"objectives": f"Atender à necessidade descrita na Seção I, garantindo a execução de: {objeto}, com qualidade, economicidade e observância da Lei 14.133/2021."},
-        3: {"solution": f"Solução pretendida: {objeto}. [PREENCHER: descreva a solução escolhida, suas características essenciais e por que ela atende à necessidade.]"},
+        3: {"area_requisitante": f"{unidade} — área requisitante da contratação. [PREENCHER: identifique a área e a demanda que originou a contratação, com base no Documento de Formalização de Demanda.]"},
         4: {
             "functional_requirements": f"[PREENCHER: requisitos funcionais — o que a solução precisa fazer para atender {unidade}.]",
             "technical_requirements": f"[PREENCHER: requisitos técnicos objetivos e mensuráveis, sem direcionamento a marca ou fornecedor específico, conforme a IN SEGES/ME nº 40/2020.]",
             "legal_requirements": "Observância à Lei 14.133/2021 e às normas aplicáveis ao objeto. [PREENCHER: normas específicas do objeto, se houver.]",
         },
         5: {"market_analysis": "[PREENCHER: levantamento das soluções disponíveis no mercado, com fornecedores, modelos de contratação e preços de referência — sem inventar valores.]"},
-        6: {
+        6: {"solution": f"Solução pretendida: {objeto}. [PREENCHER: descreva a solução como um todo, suas características essenciais e por que ela atende à necessidade.]"},
+        7: {
+            "quantities": "[PREENCHER: itens, quantidades e unidades a serem contratadas, com a relação entre a demanda prevista e os quantitativos.]",
+            "calculation_memory": "[PREENCHER: memória de cálculo das quantidades e documentos que lhes dão suporte, considerando interdependências com outras contratações.]",
+        },
+        8: {
             "estimated_value": valor,
             "methodology": "Estimativa elaborada com base em pesquisa de preços conforme o art. 23 da Lei 14.133/2021. [PREENCHER: metodologia — ex.: mediana de preços do PNCP, contratações similares, orçamentos de fornecedores — e as fontes consultadas.]",
             "market_research": "[PREENCHER: resultados da pesquisa de mercado que sustentam o valor estimado. Não inclua valores sem fonte.]",
         },
-        7: {"parceling": "[PREENCHER: justificar o parcelamento ou a não divisão da solução, considerando a viabilidade técnica e econômica e o art. 40, §2º, da Lei 14.133/2021.]"},
-        8: {
-            "budget_source": fonte if fonte.startswith("[PREENCHER") else fonte,
-            "availability": f"Há adequação orçamentária para a despesa estimada de {valor_txt}, conforme a fonte indicada. [PREENCHER: confirme a dotação orçamentária, o programa de trabalho e a disponibilidade efetiva antes do encaminhamento.]",
-        },
-        9: {"expected_results": f"Com a contratação, espera-se: a execução de {objeto} com a qualidade requerida, a continuidade dos serviços de {unidade} e a economicidade na aplicação dos recursos públicos."},
-        10: {"actions": "[PREENCHER: providências a serem adotadas antes da contratação — ex.: designação de fiscais, capacitação, adequação de espaço, cronograma.]"},
-        11: {"environmental_impact": "[PREENCHER: possíveis impactos ambientais e medidas mitigadoras; se não houver impacto relevante, registre essa avaliação.]"},
-        12: {"viability": "Diante do exposto, declara-se a viabilidade da contratação, condicionada à confirmação da disponibilidade orçamentária e à validação jurídica deste estudo. [PREENCHER: ajuste a conclusão após revisar todas as seções.]"},
-        13: {
+        9: {"parceling": "[PREENCHER: justificar o parcelamento ou a não divisão da solução, considerando a viabilidade técnica e econômica e o art. 40, §2º, da Lei 14.133/2021.]"},
+        10: {
             "related_contracts": "[PREENCHER: liste contratações correlatas ou interdependentes, se houver; caso não haja, registre expressamente.]",
             "analysis": "[PREENCHER: análise das relações de dependência ou de complementaridade com as contratações listadas e dos riscos de contratar isoladamente.]",
         },
+        11: {
+            "pca_item": "[PREENCHER: item/número da contratação no Plano de Contratações Anual.]",
+            "alignment": "[PREENCHER: demonstre o alinhamento da contratação com o PCA, o PEI e o PLS, e a existência dos recursos orçamentários necessários.]",
+        },
+        12: {"expected_results": f"Com a contratação, espera-se: a execução de {objeto} com a qualidade requerida, a continuidade dos serviços de {unidade} e a economicidade na aplicação dos recursos públicos."},
+        13: {"actions": "[PREENCHER: providências a serem adotadas antes da contratação — ex.: designação de fiscais, capacitação, adequação de espaço, cronograma.]"},
+        14: {"environmental_impact": "[PREENCHER: possíveis impactos ambientais e medidas mitigadoras; se não houver impacto relevante, registre essa avaliação.]"},
+        15: {"viability": "Diante do exposto, declara-se a viabilidade da contratação, condicionada à confirmação da disponibilidade orçamentária e à validação jurídica deste estudo. [PREENCHER: ajuste a conclusão após revisar todas as seções.]"},
+        16: {"responsaveis": "[PREENCHER: responsáveis pela elaboração do ETP — nome, matrícula e cargo/área — da área requisitante, da área técnica e da equipe de planejamento, quando houver.]"},
     }
     return texts.get(number, {})
 
@@ -830,16 +838,7 @@ def page_gerador():
     st.warning(f"⚠️ {DISCLAIMER}")
 
     done, total = mandatory_progress(etp)
-    st.progress(done / max(total, 1), text=f"Seções mínimas obrigatórias (I, IV, VI, VIII, XIII): {done}/{total} campos preenchidos")
-
-    # Dois elementos da Lei não têm aba própria neste gerador (ver notas-tcu.json).
-    if TCU_MISSING_ITEMS:
-        with st.expander("⚠️ Dois elementos da Lei 14.133/2021 não têm aba própria aqui — leia antes de preencher", expanded=False):
-            for item in TCU_MISSING_ITEMS:
-                st.markdown(f"**{item.get('titulo', '')}** — {item.get('manual', '')} · {item.get('lei', '')}")
-                st.markdown(item.get("nota", ""))
-            if TCU_SOURCE:
-                st.caption(TCU_SOURCE)
+    st.progress(done / max(total, 1), text=f"Seções mínimas obrigatórias (2, 7, 8, 9 e 15 — incisos I, IV, VI, VIII e XIII): {done}/{total} campos preenchidos")
 
     # Identificação (etpWizardSchema.ts: steps 1 e 2)
     with st.expander("1 · Identificação e objeto", expanded=True):
@@ -868,13 +867,13 @@ def page_gerador():
                 else:
                     etp["dynamic"][name] = st.text_input(label, value=str(current or ""), key=f"dyn_{name}")
 
-    # 13 seções
-    st.subheader("3 · As 13 seções do ETP")
+    # 16 seções
+    st.subheader("3 · As 16 seções do ETP")
     if st.button("Gerar texto-base de TODAS as seções por modelo (offline)", type="primary", use_container_width=True):
         fill_all_with_model()
         st.success("Texto-base gerado por modelo. Revise cada seção — os trechos com [PREENCHER: ...] precisam de você.")
         st.rerun()
-    tabs = st.tabs([f"{s['number']}. {s['title'].split(' - ', 1)[-1][:24]}" for s in SECTIONS])
+    tabs = st.tabs([f"{s['number']}. {s['title'].split('. ', 1)[-1][:24]}" for s in SECTIONS])
     for tab, section in zip(tabs, SECTIONS):
         with tab:
             render_section_tab(section)
@@ -885,7 +884,7 @@ def page_gerador():
         for err in errors:
             st.error(f"• {err}")
     else:
-        st.success("✅ ETP válido: identificação e seções mínimas obrigatórias (I, IV, VI, VIII e XIII) preenchidas.")
+        st.success("✅ ETP válido: identificação e seções mínimas obrigatórias (2, 7, 8, 9 e 15 — incisos I, IV, VI, VIII e XIII) preenchidas.")
 
 
 def page_exportar():

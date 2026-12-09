@@ -1,1 +1,135 @@
-{"aviso":"A ordem das seções neste gerador é a do modelo original do ETP Express, e não a ordem dos incisos do art. 18, § 1º, da Lei 14.133/2021. Cada nota indica o inciso correspondente da Lei, para não confundir a numeração.","fonte":"Manual do TCU — Planejamento da Contratação (capítulo 4.1, Estudo Técnico Preliminar), arquivo origem/manual-tcu-etp-somente.md. As notas são paráfrases fiéis do manual, com a base legal indicada; não substituem a leitura do manual nem a análise jurídica.","itens_sem_aba_propria":[{"lei":"Lei 14.133/2021, art. 18, § 1º, II","manual":"Manual do TCU, item 4.1.2","nota":"O ETP deve indicar se a contratação está prevista no Plano de Contratações Anual, demonstrando seu alinhamento ao planejamento da Administração. A previsão no PCA pressupõe o alinhamento com as prioridades e objetivos organizacionais e a existência dos recursos orçamentários necessários. Este gerador não tem aba própria para o PCA: registre a previsão (número/item do PCA) na Identificação ou na Seção I, até que seja criada uma aba própria.","titulo":"Previsão da contratação no PCA"},{"lei":"Lei 14.133/2021, art. 18, § 1º, IV — elemento obrigatório (§ 2º)","manual":"Manual do TCU, item 4.1.4","nota":"A estimativa das quantidades é elemento obrigatório e, com a estimativa de preços, forma a versão inicial do orçamento estimado. Apresente a relação entre a demanda prevista e os quantitativos a serem contratados, com as respectivas memórias de cálculo e os documentos que lhes dão suporte, considerando as interdependências com outras contratações, para avaliar compra conjunta e ganhos de escala. O detalhamento dos quantitativos deve ser divulgado ainda que o orçamento estimado seja sigiloso. Este gerador não tem aba própria para quantidades: registre quantidades e memória de cálculo no campo Metodologia da Seção VI, até que seja criada uma aba própria.","titulo":"Estimativas das quantidades"}],"notas":[{"lei":"Lei 14.133/2021, art. 18, § 1º, I — elemento obrigatório (§ 2º)","manual":"Manual do TCU, item 4.1.1","nota":"Identifique e caracterize o problema a ser resolvido, sob a perspectiva do interesse público, com base no Documento de Formalização de Demanda. Justifique por que contratar — não apenas o que comprar — e relacione o objeto às atividades-fim do órgão, alinhado ao PCA, ao PLS e ao PEI. Se a necessidade for complexa e a melhor solução ainda não estiver clara, o ETP pode recomendar diálogo competitivo, contratação integrada ou procedimento de manifestação de interesse.","risco":"Escolher a solução antes de definir o problema com precisão leva a contratação que poderia ser evitada, com requisitos supérfluos, ou a solução que não atende à demanda.","secao":1,"titulo":"Necessidade da Contratação"},{"lei":"Sem inciso próprio no art. 18, § 1º — desdobra a necessidade (inciso I) e antecipa os resultados pretendidos (inciso IX)","manual":"Manual do TCU, itens 4.1 e 4.1.9","nota":"Descreva o que a solução precisa alcançar, de forma verificável, sem antecipar a solução nem copiar requisitos. Os objetivos devem decorrer do problema descrito na Seção I e preparar o demonstrativo de resultados da Seção IX. Se um objetivo não decorre daquele problema, revise um dos dois.","risco":"Objetivos vagos ou desconectados da necessidade impedem avaliar, ao final, se a contratação atendeu ao interesse público que a originou.","secao":2,"titulo":"Objetivos da Contratação"},{"lei":"Lei 14.133/2021, art. 18, § 1º, VII — nesta ferramenta, seção III","manual":"Manual do TCU, item 4.1.7","nota":"Descreva a solução como um todo: o conjunto de bens, serviços e outros elementos necessários, de forma integrada, para gerar os resultados que atendem à necessidade. Inclua o que será contratado e o que já existe ou não é contratável, e as exigências de manutenção e assistência técnica, quando for o caso. Um único ETP pode resultar em mais de uma licitação — apresentar a solução completa garante que fornecedores, sociedade e órgãos de controle entendam o objeto e a finalidade.","risco":"Descrever só a parte a ser contratada, sem o todo, deixa sem lastro as contratações decorrentes da mesma solução.","secao":3,"titulo":"Descrição da Solução"},{"lei":"Lei 14.133/2021, art. 18, § 1º, III — nesta ferramenta, seção IV","manual":"Manual do TCU, item 4.1.3","nota":"Requisitos são os elementos necessários para que o objeto atenda adequadamente à necessidade — nem especificações excessivas, desnecessárias ou irrelevantes, nem incompletas. Definam-se com as áreas requisitante e técnica, considerando as necessidades dos requisitantes e dos potenciais usuários. Verifique se o objeto está no catálogo eletrônico de padronização; a não utilização do catálogo deve ser justificada por escrito e anexada ao processo. Regra: não indicar marca, salvo nas hipóteses formalmente justificadas do art. 41, I, da Lei 14.133/2021.","risco":"Especificações excessivas limitam a competição e elevam o preço; especificações incompletas deixam o objeto indefinido.","secao":4,"titulo":"Requisitos da Contratação"},{"lei":"Lei 14.133/2021, art. 18, § 1º, V","manual":"Manual do TCU, item 4.1.5","nota":"Pesquise as soluções disponíveis que atendam à necessidade e aos requisitos, e as condições usuais de aquisição ou execução. Compare o custo-benefício de cada tipo de solução e avalie se ela criaria outros problemas ou gargalos maiores que o problema a ser resolvido. Use fontes diversificadas: fornecedores, contratações similares de outros órgãos, mídia especializada, sistemas oficiais (como o Catálogo Eletrônico de Padronização), audiências ou consultas públicas. Se houver possibilidade de compra ou locação de bens, compare custos e benefícios de cada opção e indique a mais vantajosa.","risco":"Levantamento deficiente não detecta que não existe fornecedor para o tipo de solução cogitado, nem a alternativa mais adequada.","secao":5,"titulo":"Levantamento de Mercado"},{"lei":"Lei 14.133/2021, art. 18, § 1º, VI — elemento obrigatório (§ 2º)","manual":"Manual do TCU, item 4.1.6","nota":"Estime o valor de cada alternativa estudada, com preços unitários referenciais, memórias de cálculo e documentos de suporte. O objetivo aqui não é definir o valor do edital, e sim apoiar a escolha da solução mais vantajosa e o pronunciamento sobre a viabilidade — o valor será reavaliado depois, com pesquisa de preços, para o termo de referência. Use fontes diversificadas (contratações similares, mídia especializada, tabelas oficiais, sistemas de governo); a pesquisa junto a fornecedores é a fonte menos confiável. Em obras, valem métodos expeditos ou paramétricos nesta fase.","risco":"Estimativa sem memória de cálculo e sem fontes diversificadas não sustenta a análise de viabilidade econômica.","secao":6,"titulo":"Estimativa de Preços"},{"lei":"Lei 14.133/2021, art. 18, § 1º, VIII — elemento obrigatório (§ 2º); nesta ferramenta, seção VII","manual":"Manual do TCU, item 4.1.8","nota":"Parcelar é dividir a solução em itens ou os itens em lotes, cada parte como objeto de licitação autônomo. O objetivo é ampliar a competição e a economicidade, desde que tecnicamente viável e economicamente vantajoso. Se a solução for divisível, analise a viabilidade técnica e a vantajosidade econômica e fundamente a decisão no ETP. O parcelamento pode ser inviável ou desvantajoso quando há perda de economia de escala, aumento dos custos globais ou prejuízo ao objeto — nesses casos, justifique o não parcelamento.","risco":"Não parcelar sem justificar, ou parcelar sem avaliar escala e mercado, concentra o mercado e eleva o valor desembolsado.","secao":7,"titulo":"Justificativa para o Parcelamento ou não da Solução"},{"lei":"Lei 14.133/2021, art. 18, caput (compatibilizar com as leis orçamentárias) e art. 72, IV — sem inciso próprio no § 1º","manual":"Manual do TCU, itens 4.1.2 e 4.1.6 (apoio)","nota":"Demonstre que há recursos orçamentários para a despesa, indicando fonte e disponibilidade, e que a contratação está prevista no PCA — a previsão no PCA pressupõe o alinhamento com as prioridades organizacionais e a existência dos recursos necessários. A estimativa de valor da Seção VI é o que permite avaliar a adequação das despesas futuras aos recursos disponíveis; sem ela, a adequação orçamentária não pode ser afirmada.","risco":"Contratar sem demonstrar a compatibilidade com o planejamento e com as leis orçamentárias compromete a execução e a continuidade do contrato.","secao":8,"titulo":"Adequação Orçamentária"},{"lei":"Lei 14.133/2021, art. 18, § 1º, IX","manual":"Manual do TCU, item 4.1.9","nota":"Demonstre os resultados pretendidos em termos de economicidade e de melhor aproveitamento dos recursos humanos, materiais e financeiros disponíveis. Esclareça os benefícios diretos esperados que justifiquem o dispêndio — normalmente definidos pela área requisitante. Exemplos: diminuição do tempo médio de execução de um serviço, redução de custos do processo de trabalho, melhoria da qualidade do produto ou serviço, ou impactos ambientais positivos, como menor consumo de papel ou energia.","risco":"Resultados descritos de forma genérica não permitem verificar, depois, se a contratação produziu o benefício que a justificou.","secao":9,"titulo":"Resultados Pretendidos"},{"lei":"Lei 14.133/2021, art. 18, § 1º, X","manual":"Manual do TCU, item 4.1.10","nota":"Descreva as medidas que a Administração precisa tomar para viabilizar a execução contratual, a serem concluídas antes de iniciada a execução do contrato — inclusive a capacitação de servidores ou empregados para fiscalização e gestão contratual. Os custos dessas providências devem ser considerados na análise que determina a solução escolhida.","risco":"Deixar providências para depois da assinatura do contrato atrasa a execução ou impede o início da prestação.","secao":10,"titulo":"Providências a serem Adotadas"},{"lei":"Lei 14.133/2021, art. 18, § 1º, XII — nesta ferramenta, seção XI","manual":"Manual do TCU, item 4.1.12","nota":"Descreva os possíveis impactos ambientais do objeto e as medidas mitigadoras, considerando todo o ciclo de vida: uma solução inicialmente mais onerosa pode mostrar-se mais vantajosa ao longo do tempo. Inclua requisitos de baixo consumo de energia e de outros recursos, bem como logística reversa para desfazimento e reciclagem de bens e refugos, quando aplicável. Para obras e empreendimentos potencialmente poluidores, consulte as Resoluções CONAMA 1/1986 e 237/1997 e avalie quem responde pelo licenciamento ambiental.","risco":"Ignorar o ciclo de vida e a logística reversa subestima o custo real da solução e o seu impacto ambiental.","secao":11,"titulo":"Possíveis Impactos Ambientais"},{"lei":"Lei 14.133/2021, art. 18, § 1º, XIII — elemento obrigatório (§ 2º); nesta ferramenta, seção XII","manual":"Manual do TCU, item 4.1.13","nota":"Posicione-se, de forma fundamentada, sobre a adequação da contratação para o atendimento da necessidade: a contratação é ou não viável técnica e economicamente? Proponha o prosseguimento ou a desistência antes que investimentos maiores sejam feitos. Verifique antes se todos os itens do ETP estão adequados e coerentes entre si. Se for viável, o planejamento prossegue com termo de referência, projeto básico ou anteprojeto, e depois edital ou instrumento de contratação direta.","risco":"Declarar a viabilidade sem confrontar necessidade, requisitos, mercado, valor e riscos transforma o ETP em peça pro forma, feita depois da decisão.","secao":12,"titulo":"Declaração de Viabilidade"},{"lei":"Lei 14.133/2021, art. 18, § 1º, XI — nesta ferramenta, seção XIII","manual":"Manual do TCU, item 4.1.11","nota":"Identifique as contratações planejadas, em andamento ou já realizadas que possam impactar a solução escolhida ou ser por ela impactadas, para o tratamento integrado das contratações. Nas correlatas (objetos similares ou complementares), avalie agregar objetos semelhantes, com vistas à economia de escala ou à padronização, e a necessidade de substituir contratos vigentes prevendo a transição. Nas interdependentes (pré-requisitos da solução, ou cujo sucesso depende dela), verifique compatibilidade de cronogramas, quantitativos e especificações técnicas.","risco":"Ignorar contratações correlatas e interdependentes pode mudar o quantitativo, os requisitos e até a escolha da solução — ou interromper um serviço contínuo por falta de transição.","secao":13,"titulo":"Contratações Correlatas e/ou Interdependentes"}]}
+{
+  "aviso": "Sequência das seções conforme o ETP Digital / Compras.gov.br — Estudo Técnico Preliminar 81/2026 (UASG 158128), arquivo origem/etp-modelo-158128-000081-2026.pdf. Cada nota indica o inciso correspondente do art. 18, § 1º, da Lei 14.133/2021.",
+  "fonte": "Manual do TCU — Planejamento da Contratação (capítulo 4.1, Estudo Técnico Preliminar), arquivo origem/manual-tcu-etp-somente.md. As notas são paráfrases fiéis do manual, com a base legal indicada; não substituem a leitura do manual nem a análise jurídica.",
+  "itens_sem_aba_propria": [],
+  "notas": [
+    {
+      "secao": 1,
+      "titulo": "Informações Básicas",
+      "lei": "IN Seges/ME 58/2022, art. 9º — Sistema ETP Digital; Lei 14.133/2021, art. 18",
+      "manual": "Manual do TCU, item 4.1",
+      "nota": "Registre a identificação do processo e da contratação: número do processo, órgão, UASG, unidade demandante e objeto. O ETP é o documento que identifica o problema a ser resolvido e a sua melhor solução, permitindo avaliar a viabilidade técnica e econômica da contratação e servindo de base para o termo de referência ou projeto básico.",
+      "risco": "ETP sem identificação do processo e do objeto não permite rastrear a contratação no processo nem no PCA."
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, I — elemento obrigatório (§ 2º)",
+      "manual": "Manual do TCU, item 4.1.1",
+      "nota": "Identifique e caracterize o problema a ser resolvido, sob a perspectiva do interesse público, com base no Documento de Formalização de Demanda. Justifique por que contratar — não apenas o que comprar — e relacione o objeto às atividades-fim do órgão, alinhado ao PCA, ao PLS e ao PEI. Se a necessidade for complexa e a melhor solução ainda não estiver clara, o ETP pode recomendar diálogo competitivo, contratação integrada ou procedimento de manifestação de interesse.",
+      "risco": "Escolher a solução antes de definir o problema com precisão leva a contratação que poderia ser evitada, com requisitos supérfluos, ou a solução que não atende à demanda.",
+      "secao": 2,
+      "titulo": "Descrição da necessidade"
+    },
+    {
+      "secao": 3,
+      "titulo": "Área requisitante",
+      "lei": "Lei 14.133/2021, art. 18, § 1º, I; IN Seges/ME 58/2022, art. 8º",
+      "manual": "Manual do TCU, item 4.1.1",
+      "nota": "A área requisitante — agente ou unidade responsável por identificar a necessidade e requerê-la — deve justificar a necessidade da contratação com base no Documento de Formalização de Demanda e indicar a possível solução. O ETP é elaborado conjuntamente por representantes da área técnica e da requisitante ou, quando houver, pela equipe de planejamento da contratação.",
+      "risco": "ETP elaborado sem a participação da área requisitante define o problema sem conhecer a demanda real."
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, III",
+      "manual": "Manual do TCU, item 4.1.3",
+      "nota": "Requisitos são os elementos necessários para que o objeto atenda adequadamente à necessidade — nem especificações excessivas, desnecessárias ou irrelevantes, nem incompletas. Definam-se com as áreas requisitante e técnica, considerando as necessidades dos requisitantes e dos potenciais usuários. Verifique se o objeto está no catálogo eletrônico de padronização; a não utilização do catálogo deve ser justificada por escrito e anexada ao processo. Regra: não indicar marca, salvo nas hipóteses formalmente justificadas do art. 41, I, da Lei 14.133/2021.",
+      "risco": "Especificações excessivas limitam a competição e elevam o preço; especificações incompletas deixam o objeto indefinido.",
+      "secao": 4,
+      "titulo": "Descrição dos Requisitos da Contratação"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, V",
+      "manual": "Manual do TCU, item 4.1.5",
+      "nota": "Pesquise as soluções disponíveis que atendam à necessidade e aos requisitos, e as condições usuais de aquisição ou execução. Compare o custo-benefício de cada tipo de solução e avalie se ela criaria outros problemas ou gargalos maiores que o problema a ser resolvido. Use fontes diversificadas: fornecedores, contratações similares de outros órgãos, mídia especializada, sistemas oficiais (como o Catálogo Eletrônico de Padronização), audiências ou consultas públicas. Se houver possibilidade de compra ou locação de bens, compare custos e benefícios de cada opção e indique a mais vantajosa.",
+      "risco": "Levantamento deficiente não detecta que não existe fornecedor para o tipo de solução cogitado, nem a alternativa mais adequada.",
+      "secao": 5,
+      "titulo": "Levantamento de Mercado"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, VII",
+      "manual": "Manual do TCU, item 4.1.7",
+      "nota": "Descreva a solução como um todo: o conjunto de bens, serviços e outros elementos necessários, de forma integrada, para gerar os resultados que atendem à necessidade. Inclua o que será contratado e o que já existe ou não é contratável, e as exigências de manutenção e assistência técnica, quando for o caso. Um único ETP pode resultar em mais de uma licitação — apresentar a solução completa garante que fornecedores, sociedade e órgãos de controle entendam o objeto e a finalidade.",
+      "risco": "Descrever só a parte a ser contratada, sem o todo, deixa sem lastro as contratações decorrentes da mesma solução.",
+      "secao": 6,
+      "titulo": "Descrição da solução como um todo"
+    },
+    {
+      "secao": 7,
+      "titulo": "Estimativa das Quantidades a serem Contratadas",
+      "lei": "Lei 14.133/2021, art. 18, § 1º, IV — elemento obrigatório (§ 2º)",
+      "manual": "Manual do TCU, item 4.1.4",
+      "nota": "Apresente a relação entre a demanda prevista e os quantitativos a serem contratados, com as respectivas memórias de cálculo e os documentos que lhes dão suporte, considerando as interdependências com outras contratações, para avaliar compra conjunta e ganhos de escala. O detalhamento dos quantitativos deve ser divulgado ainda que o orçamento estimado seja sigiloso.",
+      "risco": "Quantidades sem memória de cálculo não permitem verificar se o quantitativo atende à demanda nem se foi superestimado."
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, VI — elemento obrigatório (§ 2º)",
+      "manual": "Manual do TCU, item 4.1.6",
+      "nota": "Estime o valor de cada alternativa estudada, com preços unitários referenciais, memórias de cálculo e documentos de suporte. O objetivo aqui não é definir o valor do edital, e sim apoiar a escolha da solução mais vantajosa e o pronunciamento sobre a viabilidade — o valor será reavaliado depois, com pesquisa de preços, para o termo de referência. Use fontes diversificadas (contratações similares, mídia especializada, tabelas oficiais, sistemas de governo); a pesquisa junto a fornecedores é a fonte menos confiável. Em obras, valem métodos expeditos ou paramétricos nesta fase.",
+      "risco": "Estimativa sem memória de cálculo e sem fontes diversificadas não sustenta a análise de viabilidade econômica.",
+      "secao": 8,
+      "titulo": "Estimativa do Valor da Contratação"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, VIII — elemento obrigatório (§ 2º)",
+      "manual": "Manual do TCU, item 4.1.8",
+      "nota": "Parcelar é dividir a solução em itens ou os itens em lotes, cada parte como objeto de licitação autônomo. O objetivo é ampliar a competição e a economicidade, desde que tecnicamente viável e economicamente vantajoso. Se a solução for divisível, analise a viabilidade técnica e a vantajosidade econômica e fundamente a decisão no ETP. O parcelamento pode ser inviável ou desvantajoso quando há perda de economia de escala, aumento dos custos globais ou prejuízo ao objeto — nesses casos, justifique o não parcelamento.",
+      "risco": "Não parcelar sem justificar, ou parcelar sem avaliar escala e mercado, concentra o mercado e eleva o valor desembolsado.",
+      "secao": 9,
+      "titulo": "Justificativa para o Parcelamento ou não da Solução"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, XI",
+      "manual": "Manual do TCU, item 4.1.11",
+      "nota": "Identifique as contratações planejadas, em andamento ou já realizadas que possam impactar a solução escolhida ou ser por ela impactadas, para o tratamento integrado das contratações. Nas correlatas (objetos similares ou complementares), avalie agregar objetos semelhantes, com vistas à economia de escala ou à padronização, e a necessidade de substituir contratos vigentes prevendo a transição. Nas interdependentes (pré-requisitos da solução, ou cujo sucesso depende dela), verifique compatibilidade de cronogramas, quantitativos e especificações técnicas.",
+      "risco": "Ignorar contratações correlatas e interdependentes pode mudar o quantitativo, os requisitos e até a escolha da solução — ou interromper um serviço contínuo por falta de transição.",
+      "secao": 10,
+      "titulo": "Contratações Correlatas e/ou Interdependentes"
+    },
+    {
+      "secao": 11,
+      "titulo": "Alinhamento entre a Contratação e o Planejamento",
+      "lei": "Lei 14.133/2021, art. 18, § 1º, II",
+      "manual": "Manual do TCU, item 4.1.2",
+      "nota": "Indique se a contratação está prevista no Plano de Contratações Anual, demonstrando seu alinhamento ao planejamento da Administração. A previsão no PCA pressupõe o alinhamento com as prioridades e objetivos organizacionais e a existência dos recursos orçamentários necessários. Todas as contratações que a organização pretenda realizar no exercício subsequente devem constar do PCA, incluídas as contratações diretas.",
+      "risco": "Contratação fora do PCA, sem revisão do plano, indica desalinhamento com o planejamento e com a proposta orçamentária."
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, IX",
+      "manual": "Manual do TCU, item 4.1.9",
+      "nota": "Demonstre os resultados pretendidos em termos de economicidade e de melhor aproveitamento dos recursos humanos, materiais e financeiros disponíveis. Esclareça os benefícios diretos esperados que justifiquem o dispêndio — normalmente definidos pela área requisitante. Exemplos: diminuição do tempo médio de execução de um serviço, redução de custos do processo de trabalho, melhoria da qualidade do produto ou serviço, ou impactos ambientais positivos, como menor consumo de papel ou energia.",
+      "risco": "Resultados descritos de forma genérica não permitem verificar, depois, se a contratação produziu o benefício que a justificou.",
+      "secao": 12,
+      "titulo": "Benefícios a serem alcançados com a contratação"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, X",
+      "manual": "Manual do TCU, item 4.1.10",
+      "nota": "Descreva as medidas que a Administração precisa tomar para viabilizar a execução contratual, a serem concluídas antes de iniciada a execução do contrato — inclusive a capacitação de servidores ou empregados para fiscalização e gestão contratual. Os custos dessas providências devem ser considerados na análise que determina a solução escolhida.",
+      "risco": "Deixar providências para depois da assinatura do contrato atrasa a execução ou impede o início da prestação.",
+      "secao": 13,
+      "titulo": "Providências a serem Adotadas"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, XII",
+      "manual": "Manual do TCU, item 4.1.12",
+      "nota": "Descreva os possíveis impactos ambientais do objeto e as medidas mitigadoras, considerando todo o ciclo de vida: uma solução inicialmente mais onerosa pode mostrar-se mais vantajosa ao longo do tempo. Inclua requisitos de baixo consumo de energia e de outros recursos, bem como logística reversa para desfazimento e reciclagem de bens e refugos, quando aplicável. Para obras e empreendimentos potencialmente poluidores, consulte as Resoluções CONAMA 1/1986 e 237/1997 e avalie quem responde pelo licenciamento ambiental.",
+      "risco": "Ignorar o ciclo de vida e a logística reversa subestima o custo real da solução e o seu impacto ambiental.",
+      "secao": 14,
+      "titulo": "Possíveis Impactos Ambientais"
+    },
+    {
+      "lei": "Lei 14.133/2021, art. 18, § 1º, XIII — elemento obrigatório (§ 2º)",
+      "manual": "Manual do TCU, item 4.1.13",
+      "nota": "Posicione-se, de forma fundamentada, sobre a adequação da contratação para o atendimento da necessidade: a contratação é ou não viável técnica e economicamente? Proponha o prosseguimento ou a desistência antes que investimentos maiores sejam feitos. Verifique antes se todos os itens do ETP estão adequados e coerentes entre si. Se for viável, o planejamento prossegue com termo de referência, projeto básico ou anteprojeto, e depois edital ou instrumento de contratação direta.",
+      "risco": "Declarar a viabilidade sem confrontar necessidade, requisitos, mercado, valor e riscos transforma o ETP em peça pro forma, feita depois da decisão.",
+      "secao": 15,
+      "titulo": "Declaração de Viabilidade"
+    },
+    {
+      "secao": 16,
+      "titulo": "Responsáveis",
+      "lei": "IN Seges/ME 58/2022, art. 8º; Lei 14.133/2021, art. 18, § 1º",
+      "manual": "Manual do TCU, item 4.1",
+      "nota": "Liste os responsáveis pela elaboração do ETP: representantes da área requisitante e da área técnica ou, quando houver, a equipe de planejamento da contratação. O ETP deve ser elaborado conjuntamente por essas áreas — a requisitante conhece a necessidade e a técnica conhece o objeto — e a ampla participação do demandante é imprescindível em todas as hipóteses.",
+      "risco": "ETP sem responsáveis identificados não permite responsabilizar quem elaborou cada análise nem verificar a participação das áreas."
+    }
+  ]
+}

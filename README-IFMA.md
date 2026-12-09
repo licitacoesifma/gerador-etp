@@ -13,11 +13,13 @@ deve ser mantido em qualquer cópia).
 
 ## O que este gerador faz
 
-- **As 13 seções do ETP** (art. 18, §1º), com os mesmos campos do ETP
-  Express original (`origem/section-templates.json`).
-- **Validação das seções mínimas obrigatórias: I, IV, VI, VIII e XIII**,
-  com as regras do schema original (título 5–200, objeto 10–500,
-  justificativa mín. 50 caracteres, UASG com 6 dígitos, valores ≥ 0).
+- **As 16 seções do ETP**, na sequência do ETP Digital / Compras.gov.br
+  — modelo: ETP 81/2026, UASG 158128 (`origem/etp-modelo-158128-000081-2026.pdf`),
+  campos em `origem/section-templates.json`.
+- **Validação das seções mínimas obrigatórias: 2, 7, 8, 9 e 15**
+  (incisos I, IV, VI, VIII e XIII do art. 18, §1º), com as regras do
+  schema original (título 5–200, objeto 10–500, justificativa mín. 50
+  caracteres, UASG com 6 dígitos, valores ≥ 0).
 - **Identificação**: órgão (padrão: IFMA), UASG, unidade demandante,
   responsável técnico, data e objeto.
 - **Tipo de contratação** (Geral, Obras, TI, Serviços, Materiais) com
@@ -48,34 +50,32 @@ deve ser mantido em qualquer cópia).
 
 ## Notas do Manual do TCU — mapeamento das seções
 
-A ordem das seções neste gerador é a do modelo original do ETP Express,
-e não a ordem dos incisos do art. 18, §1º, da Lei 14.133/2021. A nota de
-cada seção indica o inciso correspondente, para não confundir a
-numeração:
+A sequência das seções é a do ETP Digital / Compras.gov.br (ETP 81/2026,
+UASG 158128). A nota de cada seção indica o inciso correspondente do
+art. 18, §1º, da Lei 14.133/2021:
 
 | Seção no gerador | Inciso da Lei 14.133/2021, art. 18, §1º | Manual do TCU |
 |---|---|---|
-| 1. Necessidade da Contratação | I (obrigatório) | 4.1.1 |
-| 2. Objetivos da Contratação | sem inciso próprio (desdobra I e IX) | 4.1 e 4.1.9 |
-| 3. Descrição da Solução | VII | 4.1.7 |
-| 4. Requisitos da Contratação | III | 4.1.3 |
+| 1. Informações Básicas | — (IN Seges 58/2022, art. 9º) | 4.1 |
+| 2. Descrição da necessidade | I (obrigatório) | 4.1.1 |
+| 3. Área requisitante | I (IN Seges 58/2022, art. 8º) | 4.1.1 |
+| 4. Descrição dos Requisitos da Contratação | III | 4.1.3 |
 | 5. Levantamento de Mercado | V | 4.1.5 |
-| 6. Estimativa de Preços | VI (obrigatório) | 4.1.6 |
-| 7. Justificativa para o Parcelamento | VIII (obrigatório) | 4.1.8 |
-| 8. Adequação Orçamentária | sem inciso próprio no §1º (art. 18, caput, e art. 72, IV) | 4.1.2 e 4.1.6 |
-| 9. Resultados Pretendidos | IX | 4.1.9 |
-| 10. Providências a serem Adotadas | X | 4.1.10 |
-| 11. Possíveis Impactos Ambientais | XII | 4.1.12 |
-| 12. Declaração de Viabilidade | XIII (obrigatório) | 4.1.13 |
-| 13. Contratações Correlatas | XI | 4.1.11 |
+| 6. Descrição da solução como um todo | VII | 4.1.7 |
+| 7. Estimativa das Quantidades a serem Contratadas | IV (obrigatório) | 4.1.4 |
+| 8. Estimativa do Valor da Contratação | VI (obrigatório) | 4.1.6 |
+| 9. Justificativa para o Parcelamento ou não da Solução | VIII (obrigatório) | 4.1.8 |
+| 10. Contratações Correlatas e/ou Interdependentes | XI | 4.1.11 |
+| 11. Alinhamento entre a Contratação e o Planejamento | II | 4.1.2 |
+| 12. Benefícios a serem alcançados com a contratação | IX | 4.1.9 |
+| 13. Providências a serem Adotadas | X | 4.1.10 |
+| 14. Possíveis Impactos Ambientais | XII | 4.1.12 |
+| 15. Declaração de Viabilidade | XIII (obrigatório) | 4.1.13 |
+| 16. Responsáveis | — (IN Seges 58/2022, art. 8º) | 4.1 |
 
-**Atenção — dois elementos da Lei não têm aba própria neste gerador:**
-II, previsão da contratação no PCA (Manual do TCU, 4.1.2), e IV,
-estimativas das quantidades com memória de cálculo (Manual do TCU,
-4.1.4, elemento obrigatório). O app avisa isso num quadro no topo da
-página de geração. Até que sejam criadas abas próprias, registre a
-previsão no PCA na Identificação ou na Seção I, e as quantidades com
-memória de cálculo no campo Metodologia da Seção VI.
+Com essa sequência, todos os elementos do art. 18, §1º, têm seção
+própria — inclusive a previsão no PCA (seção 11) e as quantidades com
+memória de cálculo (seção 7), que não existiam no formato anterior.
 
 ## O que ficou de fora de propósito
 
@@ -147,7 +147,7 @@ etp-express-ifma-gerador/
 ├── .github/workflows/smoke.yml
 ├── origem/                  # recorte fiel do ETP Express
 │   ├── LICENSE
-│   ├── section-templates.json   # 13 seções e campos
+│   ├── section-templates.json   # 16 seções e campos, na sequência do ETP Digital
 │   ├── etpWizardSchema.ts       # regras de validação
 │   ├── prompts/                 # prompts YAML do orquestrador
 │   └── CREDITS.md               # atribuição à CONFENGE
