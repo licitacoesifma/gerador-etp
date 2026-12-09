@@ -13,10 +13,16 @@ streamlit run app.py
 
 Abra http://localhost:8501
 
-## Chave OpenAI (opcional)
+## Chave OpenAI (opcional) — modo IA
+
+Na barra lateral do app, em “🔑 Chave da OpenAI — modo IA”, cole a sua
+chave (começa com `sk-`), escolha o modelo (`gpt-4o-mini` ou `gpt-4o`) e
+clique em “Ativar modo IA”. Há um botão “Testar chave” e um “Remover minha
+chave”. A chave fica só naquela sessão — não é salva em arquivo nem vai
+para o GitHub.
 
 Sem chave, o app funciona 100% com o modelo offline (texto-base por
-modelo). Para ativar o botão “Melhorar com IA”, crie
+modelo). Para ativar o botão “Melhorar com IA” sem digitar toda vez, crie
 `.streamlit/secrets.toml` (não versionado) com:
 
 ```toml

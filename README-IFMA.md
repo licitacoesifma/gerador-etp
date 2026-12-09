@@ -26,9 +26,13 @@ deve ser mantido em qualquer cópia).
   você preencheu. Funciona **sem chave de API e sem internet**. Não
   inventa leis, valores, datas ou processos — o que falta aparece como
   `[PREENCHER: ...]` para você revisar.
-- **Melhoria por IA (opcional)**: se houver `OPENAI_API_KEY`, o botão
-  “Melhorar com IA” reescreve a seção com as regras dos prompts originais
-  (orquestrador, legal, anti-alucinação, clareza).
+- **Melhoria por IA (opcional)**: na barra lateral, em “🔑 Chave da OpenAI
+  — modo IA”, cole a sua chave (começa com `sk-`), escolha o modelo e clique
+  em “Ativar modo IA” — há também um botão “Testar chave”. A chave fica só
+  naquela sessão, não é salva em arquivo nem vai para o GitHub; para deixar
+  a IA sempre ativa, configure `OPENAI_API_KEY` nos Secrets do Streamlit
+  Cloud. Sem chave, o botão “Melhorar com IA” avisa e o modelo offline
+  continua funcionando.
 - **Exportação**: PDF, DOCX (Word), JSON e Markdown.
 - **Salvar / carregar**: baixe o ETP em JSON e carregue depois para
   continuar — o app não tem banco de dados.

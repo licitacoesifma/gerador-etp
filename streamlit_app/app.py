@@ -19,8 +19,10 @@ Base fiel ao ETP Express (ver origem/CREDITS.md):
 Modos de geração:
 1. Modelo offline (sempre disponível): monta texto-base a partir do que
    você preencheu. NÃO inventa leis, valores, datas ou processos.
-2. Melhoria por IA (opcional): usa a API da OpenAI se OPENAI_API_KEY
-   estiver em .streamlit/secrets.toml ou na variável de ambiente.
+2. Melhoria por IA (opcional): usa a API da OpenAI se houver chave —
+   digite a sua na barra lateral (“Chave da OpenAI — modo IA”, só nesta
+   sessão) ou configure OPENAI_API_KEY em .streamlit/secrets.toml
+   ou na variável de ambiente.
 
 AVISO: sistema assistivo. Não substitui análise jurídica nem a
 responsabilidade administrativa. Verifique tudo antes do uso oficial.
@@ -321,11 +323,54 @@ def fill_all_with_model():
 # Prompts de origem/prompts/: orquestrador + legal + anti-alucinação + clareza.
 # ---------------------------------------------------------------------------
 def openai_key() -> str:
+    """Prioridade da chave: 1) digitada pelo usuário na barra lateral
+    (só nesta sessão, não é salva em arquivo nem enviada ao GitHub),
+    2) st.secrets (Streamlit Cloud), 3) variável de ambiente."""
+    user_key = (st.session_state.get("openai_api_key") or "").strip()
+    if user_key:
+        return user_key
     try:
         key = st.secrets.get("OPENAI_API_KEY", "")
     except Exception:
         key = ""
     return key or os.environ.get("OPENAI_API_KEY", "")
+
+
+def openai_key_source() -> str:
+    """De onde veio a chave ativa: 'usuario', 'secrets', 'ambiente' ou ''."""
+    if (st.session_state.get("openai_api_key") or "").strip():
+        return "usuario"
+    try:
+        if st.secrets.get("OPENAI_API_KEY", ""):
+            return "secrets"
+    except Exception:
+        pass
+    if os.environ.get("OPENAI_API_KEY", ""):
+        return "ambiente"
+    return ""
+
+
+def openai_model() -> str:
+    return st.session_state.get("openai_model", "gpt-4o-mini")
+
+
+def test_openai_key(key: str) -> tuple:
+    """Testa a chave com um GET leve em /v1/models. Retorna (ok, mensagem)."""
+    import requests
+
+    try:
+        resp = requests.get(
+            "https://api.openai.com/v1/models",
+            headers={"Authorization": f"Bearer {key}"},
+            timeout=15,
+        )
+    except Exception as exc:
+        return False, f"Não consegui falar com a OpenAI: {exc}"
+    if resp.status_code == 200:
+        return True, "Chave válida. Modo IA ativado."
+    if resp.status_code == 401:
+        return False, "Chave inválida (HTTP 401). Confira se copiou a chave completa, começando com sk-."
+    return False, f"OpenAI respondeu HTTP {resp.status_code}: {resp.text[:200]}"
 
 
 AI_SYSTEM_PROMPT = (
@@ -349,11 +394,12 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
     if not key:
         return False, "Sem chave OpenAI configurada (secrets ou variável OPENAI_API_KEY)."
     try:
-        model = "gpt-4o-mini"
-        try:
-            model = st.secrets.get("OPENAI_MODEL", model)
-        except Exception:
-            pass
+        model = openai_model()
+        if openai_key_source() != "usuario":
+            try:
+                model = st.secrets.get("OPENAI_MODEL", model)
+            except Exception:
+                pass
         resp = requests.post(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
@@ -597,7 +643,7 @@ def render_section_tab(section: dict):
         st.rerun()
     if col2.button("Melhorar esta seção com IA", key=f"ai_{number}", use_container_width=True):
         if not openai_key():
-            st.error("Sem chave OpenAI configurada. O modelo offline continua disponível.")
+            st.error("Sem chave OpenAI. Digite a sua chave na barra lateral, em “🔑 Chave da OpenAI — modo IA”, e clique em “Ativar modo IA”. O modelo offline continua disponível.")
         else:
             texts = []
             for field in section.get("fields", []):
@@ -722,10 +768,58 @@ def main():
         st.caption("Lei 14.133/2021, art. 18, §1º")
         page = st.radio("Navegação", ["Gerar ETP", "Exportar e salvar"], index=0)
         st.divider()
-        if openai_key():
-            st.success("IA (OpenAI) disponível — melhoria de texto ativada.")
+
+        # --- Chave da OpenAI (modo IA): espaço para o usuário digitar a chave ---
+        st.subheader("🔑 Chave da OpenAI — modo IA")
+        source = openai_key_source()
+        if source == "usuario":
+            st.success("✅ Modo IA ativado com a sua chave.")
+        elif source:
+            st.success(f"✅ Modo IA ativado (chave dos Secrets, origem: {source}).")
         else:
-            st.info("Sem chave OpenAI: funciona só com o modelo offline. Para ativar a IA, configure OPENAI_API_KEY nos Secrets do Streamlit Cloud.")
+            st.info("Modo IA desligado. Funciona só com o modelo offline.")
+        if "openai_api_key" not in st.session_state:
+            st.session_state["openai_api_key"] = ""
+        if "openai_model" not in st.session_state:
+            st.session_state["openai_model"] = "gpt-4o-mini"
+        typed_key = st.text_input(
+            "Sua chave da OpenAI",
+            value=st.session_state.get("openai_api_key", ""),
+            type="password",
+            placeholder="sk-...",
+            help="Cole aqui a sua chave (começa com sk-). Ela fica só nesta sessão, no seu navegador — não é salva em arquivo, não vai para o GitHub e some ao fechar a aba.",
+            key="openai_key_input",
+        )
+        st.session_state["openai_model"] = st.selectbox(
+            "Modelo",
+            ["gpt-4o-mini", "gpt-4o"],
+            index=["gpt-4o-mini", "gpt-4o"].index(st.session_state.get("openai_model", "gpt-4o-mini")),
+            help="gpt-4o-mini é o mais barato e já é suficiente para melhorar o texto das seções.",
+        )
+        col_key1, col_key2 = st.columns(2)
+        if col_key1.button("Ativar modo IA", use_container_width=True):
+            key = (typed_key or "").strip()
+            if not key.startswith("sk-"):
+                st.error("Chave inválida: ela deve começar com sk-.")
+            else:
+                st.session_state["openai_api_key"] = key
+                st.success("Chave salva nesta sessão. Modo IA ativado.")
+                st.rerun()
+        if col_key2.button("Testar chave", use_container_width=True):
+            key = (typed_key or "").strip() or openai_key()
+            if not key:
+                st.warning("Digite a chave primeiro.")
+            else:
+                with st.spinner("Testando..."):
+                    ok, msg = test_openai_key(key)
+                (st.success if ok else st.error)(msg)
+        if st.session_state.get("openai_api_key"):
+            if st.button("Remover minha chave", use_container_width=True):
+                st.session_state["openai_api_key"] = ""
+                st.success("Chave removida desta sessão. Modo IA desligado.")
+                st.rerun()
+        st.caption("🔒 A chave digitada aqui não é gravada em nenhum arquivo nem enviada ao GitHub. Para deixar a IA sempre ativa no Streamlit Cloud, use Advanced settings → Secrets com OPENAI_API_KEY.")
+        st.divider()
         done, total = mandatory_progress(st.session_state["etp"])
         st.metric("Seções mínimas", f"{done}/{total} campos")
         st.divider()
