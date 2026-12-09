@@ -16,6 +16,13 @@ deve ser mantido em qualquer cópia).
 - **As 16 seções do ETP**, na sequência do ETP Digital / Compras.gov.br
   — modelo: ETP 81/2026, UASG 158128 (`origem/etp-modelo-158128-000081-2026.pdf`),
   campos em `origem/section-templates.json`.
+- **Gerar o ETP a partir do DFD**: no bloco “📎 Documento de
+  Formalização de Demanda (DFD)”, anexe o DFD em PDF, DOCX, TXT ou MD e
+  clique em “Gerar ETP a partir do DFD”. Com o modo IA ativo (chave
+  própria na barra lateral), a IA lê o DFD e preenche as 16 seções com o
+  que estiver nele — o que não estiver no DFD vira `[PREENCHER: ...]`
+  para você revisar, e campos já preenchidos não são sobrescritos. Sem
+  chave de IA, o app só mostra o texto extraído do DFD.
 - **Seções obrigatórias marcadas na hora de preencher**: as seções 2, 7,
   8, 9 e 15 (incisos I, IV, VI, VIII e XIII do art. 18, §1º) aparecem com
   ★ nas abas e, ao abrir a seção, com um aviso verde dizendo o inciso e

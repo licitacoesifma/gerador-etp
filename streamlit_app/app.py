@@ -562,8 +562,8 @@ AI_SYSTEM_PROMPT = (
 )
 
 
-def improve_with_ai(text: str, section_title: str) -> tuple:
-    """Retorna (ok, texto_ou_erro), no provedor escolhido na barra lateral."""
+def ai_chat(system_prompt: str, user_text: str, max_tokens: int = 4000, temperature: float = 0.3) -> tuple:
+    """Chama o provedor de IA escolhido na barra lateral. Retorna (ok, texto_ou_erro)."""
     import requests
 
     provider = ai_provider()
@@ -577,7 +577,6 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
             model = st.secrets.get(cfg["env_model"], model)
         except Exception:
             pass
-    user_text = f"Seção: {section_title}\n\nTexto:\n{text}"
     try:
         if provider == "openai":
             resp = requests.post(
@@ -586,12 +585,12 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
                 json={
                     "model": model,
                     "messages": [
-                        {"role": "system", "content": AI_SYSTEM_PROMPT},
+                        {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_text},
                     ],
-                    "temperature": 0.3,
+                    "temperature": temperature,
                 },
-                timeout=60,
+                timeout=120,
             )
             if resp.status_code != 200:
                 return False, f"{cfg['label']} respondeu HTTP {resp.status_code}: {resp.text[:300]}"
@@ -602,11 +601,11 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
                 params={"key": key},
                 headers={"Content-Type": "application/json"},
                 json={
-                    "system_instruction": {"parts": [{"text": AI_SYSTEM_PROMPT}]},
+                    "system_instruction": {"parts": [{"text": system_prompt}]},
                     "contents": [{"parts": [{"text": user_text}]}],
-                    "generationConfig": {"temperature": 0.3},
+                    "generationConfig": {"temperature": temperature},
                 },
-                timeout=60,
+                timeout=120,
             )
             if resp.status_code != 200:
                 return False, f"{cfg['label']} respondeu HTTP {resp.status_code}: {resp.text[:300]}"
@@ -621,12 +620,12 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
             },
             json={
                 "model": model,
-                "max_tokens": 4000,
-                "system": AI_SYSTEM_PROMPT,
+                "max_tokens": max_tokens,
+                "system": system_prompt,
                 "messages": [{"role": "user", "content": user_text}],
-                "temperature": 0.3,
+                "temperature": temperature,
             },
-            timeout=60,
+            timeout=120,
         )
         if resp.status_code != 200:
             return False, f"{cfg['label']} respondeu HTTP {resp.status_code}: {resp.text[:300]}"
@@ -635,6 +634,137 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
         return False, f"Resposta inesperada do {cfg['label']}."
     except Exception as exc:
         return False, f"Falha ao chamar {cfg['label']}: {exc}"
+
+
+def improve_with_ai(text: str, section_title: str) -> tuple:
+    """Retorna (ok, texto_ou_erro), no provedor escolhido na barra lateral."""
+    return ai_chat(AI_SYSTEM_PROMPT, f"Seção: {section_title}\n\nTexto:\n{text}")
+
+
+# ---------------------------------------------------------------------------
+# DFD — Documento de Formalização de Demanda
+# O usuário anexa o DFD (PDF, DOCX, TXT ou MD) e a IA preenche o ETP
+# a partir dele. Nada é inventado: o que não estiver no DFD vira
+# [PREENCHER: ...] para revisão humana.
+# ---------------------------------------------------------------------------
+DFD_SYSTEM_PROMPT = (
+    "Você é um especialista em elaboração de Estudos Técnicos Preliminares (ETP) "
+    "conforme a Lei 14.133/2021, art. 18, § 1º, e a IN Seges/ME 58/2022. "
+    "A partir do Documento de Formalização de Demanda (DFD) abaixo, preencha as "
+    "seções do ETP indicadas. Use SOMENTE informações presentes no DFD: nunca "
+    "invente leis, valores, datas, quantidades, processos, nomes ou órgãos. "
+    "O que não estiver no DFD, escreva exatamente '[PREENCHER: ...]' com uma "
+    "descrição curta do que falta. Responda SOMENTE com um objeto JSON, sem "
+    "nenhum texto fora dele, no formato: "
+    "{\"identificacao\": {\"titulo\": \"...\", \"objeto\": \"...\", \"unidade\": \"...\", "
+    "\"numero_processo\": \"...\"}, \"secoes\": {\"2\": {\"description\": \"...\", "
+    "\"justification\": \"...\"}, \"3\": {\"area_requisitante\": \"...\"}, "
+    "\"4\": {\"functional_requirements\": \"...\", \"technical_requirements\": \"...\", "
+    "\"legal_requirements\": \"...\"}, \"5\": {\"market_analysis\": \"...\"}, "
+    "\"6\": {\"solution\": \"...\"}, \"7\": {\"quantities\": \"...\", "
+    "\"calculation_memory\": \"...\"}, \"8\": {\"estimated_value\": 0, "
+    "\"methodology\": \"...\", \"market_research\": \"...\"}, "
+    "\"9\": {\"parceling\": \"...\"}, \"10\": {\"related_contracts\": \"...\", "
+    "\"analysis\": \"...\"}, \"11\": {\"pca_item\": \"...\", \"alignment\": \"...\"}, "
+    "\"12\": {\"expected_results\": \"...\"}, \"13\": {\"actions\": \"...\"}, "
+    "\"14\": {\"environmental_impact\": \"...\"}, \"15\": {\"viability\": \"...\"}, "
+    "\"16\": {\"responsaveis\": \"...\"}}}. "
+    "Inclua apenas as seções e os campos para os quais o DFD trouxer alguma "
+    "informação. Para estimated_value, use apenas um número (sem R$, sem texto); "
+    "se o DFD não trouxer valor, omita esse campo."
+)
+
+
+def extract_dfd_text(uploaded_file) -> tuple:
+    """Extrai o texto do DFD anexado. Retorna (ok, texto_ou_erro)."""
+    name = (uploaded_file.name or "").lower()
+    try:
+        if name.endswith(".pdf"):
+            from pypdf import PdfReader
+
+            reader = PdfReader(uploaded_file)
+            parts = [(page.extract_text() or "") for page in reader.pages]
+            text = "\n".join(parts).strip()
+        elif name.endswith(".docx"):
+            from docx import Document
+
+            doc = Document(uploaded_file)
+            text = "\n".join(p.text for p in doc.paragraphs).strip()
+        elif name.endswith((".txt", ".md")):
+            raw = uploaded_file.read()
+            text = raw.decode("utf-8", errors="replace").strip()
+        else:
+            return False, "Formato não suportado. Anexe o DFD em PDF, DOCX, TXT ou MD."
+    except Exception as exc:
+        return False, f"Não consegui ler o arquivo: {exc}"
+    if not text:
+        return False, "Não encontrei texto legível no arquivo. Se for um PDF digitalizado (imagem), converta para texto antes de anexar."
+    return True, text
+
+
+def ai_fill_from_dfd(dfd_text: str) -> tuple:
+    """Pede à IA para preencher o ETP a partir do DFD. Retorna (ok, dados_ou_erro)."""
+    ok, result = ai_chat(DFD_SYSTEM_PROMPT, f"DFD:\n\n{dfd_text[:12000]}", max_tokens=8000, temperature=0.2)
+    if not ok:
+        return False, result
+    cleaned = result.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").strip()
+        if cleaned.lower().startswith("json"):
+            cleaned = cleaned[4:].strip()
+    try:
+        data = json.loads(cleaned)
+    except ValueError:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start < 0 or end <= start:
+            return False, "A IA não devolveu um JSON válido. Tente novamente."
+        try:
+            data = json.loads(cleaned[start:end + 1])
+        except ValueError:
+            return False, "A IA não devolveu um JSON válido. Tente novamente."
+    if not isinstance(data, dict):
+        return False, "A IA não devolveu um JSON válido. Tente novamente."
+    return True, data
+
+
+def apply_dfd_data(data: dict) -> int:
+    """Aplica os dados devolvidos pela IA ao ETP em edição. Retorna nº de campos preenchidos."""
+    etp = st.session_state["etp"]
+    filled = 0
+    ident = data.get("identificacao") or {}
+    for key in ("title", "objeto", "unidade", "numero_processo"):
+        value = ident.get(key)
+        if isinstance(value, str) and value.strip():
+            if key == "numero_processo":
+                set_sec_value(1, "numero_processo", value.strip())
+            else:
+                etp[key] = value.strip()
+            filled += 1
+    sections = data.get("secoes") or {}
+    valid_fields = {
+        str(s["number"]): {f["name"] for f in s.get("fields", [])}
+        for s in SECTIONS
+    }
+    for number, fields in sections.items():
+        if str(number) not in valid_fields or not isinstance(fields, dict):
+            continue
+        for field_name, value in fields.items():
+            if field_name not in valid_fields[str(number)]:
+                continue
+            if isinstance(value, (int, float)):
+                value = str(value)
+            if not isinstance(value, str) or not value.strip():
+                continue
+            current = sec_value(int(number), field_name)
+            if current is None or str(current).strip() in ("", "0", "0.0"):
+                set_sec_value(int(number), field_name, value.strip())
+                filled += 1
+    if filled:
+        etp.setdefault("generated_by_model", [])
+        if "dfd" not in etp["generated_by_model"]:
+            etp["generated_by_model"].append("dfd")
+    return filled
 
 
 # ---------------------------------------------------------------------------
@@ -935,6 +1065,61 @@ def page_gerador():
         etp["data"] = st.date_input("Data de elaboração", value=date.fromisoformat(etp.get("data"))) .isoformat() if etp.get("data") else date.today().isoformat()
         etp["objeto"] = st.text_area("Objeto da contratação * (10 a 500 caracteres)", value=etp.get("objeto", ""), placeholder="Contratação de empresa especializada em ...", height=100)
         etp["template_type"] = st.selectbox("Tipo de contratação", list(TEMPLATE_TYPES.keys()), index=list(TEMPLATE_TYPES.keys()).index(etp.get("template_type", "Geral")))
+
+    # DFD — Documento de Formalização de Demanda: a IA preenche o ETP a partir dele.
+    with st.expander("📎 Documento de Formalização de Demanda (DFD) — gerar o ETP com IA", expanded=False):
+        st.caption(
+            "Anexe o DFD (PDF, DOCX, TXT ou MD) e clique em “Gerar ETP a partir do DFD”. "
+            "A IA lê o documento e preenche as seções com o que estiver nele — o que não "
+            "estiver no DFD vira [PREENCHER: ...] para você revisar. Campos já preenchidos "
+            "não são sobrescritos."
+        )
+        dfd_file = st.file_uploader("Anexar o DFD", type=["pdf", "docx", "txt", "md"], key="dfd_upload")
+        if dfd_file is not None:
+            if st.session_state.get("dfd_filename") != dfd_file.name:
+                ok, result = extract_dfd_text(dfd_file)
+                if ok:
+                    st.session_state["dfd_text"] = result
+                    st.session_state["dfd_filename"] = dfd_file.name
+                    st.session_state.pop("dfd_filled", None)
+                else:
+                    st.error(result)
+                    st.session_state["dfd_text"] = ""
+                    st.session_state["dfd_filename"] = dfd_file.name
+            dfd_text = st.session_state.get("dfd_text", "")
+            if dfd_text:
+                st.caption(f"📄 {st.session_state.get('dfd_filename', '')} — {len(dfd_text)} caracteres extraídos.")
+                with st.expander("Ver o texto extraído do DFD"):
+                    st.text_area("Texto do DFD", value=dfd_text[:8000], height=200, key="dfd_preview", disabled=True)
+                if not ai_key():
+                    st.warning(
+                        "Para gerar o ETP a partir do DFD é preciso ativar o modo IA: escolha o provedor "
+                        "na barra lateral, digite a sua chave e clique em “Ativar modo IA”."
+                    )
+                col_dfd1, col_dfd2 = st.columns(2)
+                if col_dfd1.button("✨ Gerar ETP a partir do DFD", type="primary", use_container_width=True, key="dfd_generate"):
+                    if not ai_key():
+                        st.error("Sem chave de IA. Ative o modo IA na barra lateral primeiro.")
+                    else:
+                        with st.spinner("A IA está lendo o DFD e preenchendo o ETP..."):
+                            ok, result = ai_fill_from_dfd(dfd_text)
+                        if ok:
+                            filled = apply_dfd_data(result)
+                            st.session_state["dfd_filled"] = filled
+                            if filled:
+                                st.success(f"ETP preenchido a partir do DFD: {filled} campo(s). Revise cada seção — o que não estava no DFD ficou como [PREENCHER: ...].")
+                            else:
+                                st.warning("A IA não encontrou no DFD informações para preencher os campos do ETP.")
+                            st.rerun()
+                        else:
+                            st.error(result)
+                if col_dfd2.button("🗑️ Remover o DFD", use_container_width=True, key="dfd_remove"):
+                    st.session_state["dfd_text"] = ""
+                    st.session_state["dfd_filename"] = ""
+                    st.session_state.pop("dfd_filled", None)
+                    st.rerun()
+        elif st.session_state.get("dfd_filename"):
+            st.caption(f"DFD anterior: {st.session_state.get('dfd_filename')} (anexe novamente para gerar de novo).")
 
     # Campos específicos do tipo (etpWizardSchema.ts: dynamicFields)
     dyn_key = TEMPLATE_TYPES.get(etp.get("template_type", "Geral"), "geral")
