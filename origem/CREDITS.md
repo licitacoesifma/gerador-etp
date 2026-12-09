@@ -24,6 +24,7 @@ Cópias fiéis, sem alteração, do projeto original:
 | `etp-modelo-158128-000081-2026.pdf` | Estudo Técnico Preliminar 81/2026 (UASG 158128), gerado pelo ETP Digital / Compras.gov.br — modelo da sequência de 16 seções adotada aqui. Arquivo de referência local, não vai para o GitHub (o envio em lote só aceita texto). |
 | `manual-tcu-etp-somente.md` | Capítulo 4.1, Estudo Técnico Preliminar, do Manual do TCU abaixo — fonte das notas explicativas de cada seção (`notas-tcu.json`). |
 | `manual-tcu-licitacoes-contratos-5ed.md` | *Licitações & Contratos: Orientações e Jurisprudência do TCU*, 5ª edição, Brasília: TCU, 2025, 1.017 p. Manual completo, referência local (não vai para o GitHub por ser um arquivo de 3,2 MB). |
+| `manual-identidade-ifma.pdf` | Manual de Identidade Visual do IFMA (2015) — fonte do tema do app: cores verde #2F9E41, vermelho #CD191E e azul #2D2D87, tipografia Open Sans. Arquivo de referência local, não vai para o GitHub. |
 | `etpWizardSchema.ts` | `frontend/src/schemas/etpWizardSchema.ts` — regras de validação do assistente (tamanhos mínimos/máximos, UASG com 6 dígitos etc.) |
 | `prompts/orchestrator.yaml` | `backend/prompts/orchestrator.yaml` — prompt-base do orquestrador |
 | `prompts/legal.yaml` | `backend/prompts/legal.yaml` — conformidade legal (Lei 14.133/2021, IN SEGES/ME 40/2020) |

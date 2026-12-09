@@ -4,3 +4,12 @@ port = 8501
 
 [browser]
 gatherUsageStats = false
+
+# Tema IFMA — Manual de Identidade Visual do IFMA (2015)
+# Verde #2F9E41 (Pantone 362 C) e vermelho #CD191E (Pantone 187 C).
+[theme]
+primaryColor = "#2F9E41"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F7F3"
+textColor = "#1A1A1A"
+font = "sans serif"

@@ -55,6 +55,12 @@ deve ser mantido em qualquer cópia).
   `origem/manual-tcu-licitacoes-contratos-5ed.md` (referência local, não
   vai para o GitHub por ser um arquivo de 3,2 MB). **As notas são
   orientação para quem preenche e não entram no documento exportado.**
+- **Visual institucional do IFMA**: tema com as cores do Manual de
+  Identidade Visual do IFMA — verde #2F9E41 (Pantone 362 C), vermelho
+  #CD191E (Pantone 187 C) e azul #2D2D87 —, tipografia Open Sans,
+  cabeçalho verde com filete vermelho e o tripé Ensino, Pesquisa e
+  Extensão. Os documentos exportados (PDF, DOCX e Markdown) também
+  trazem o cabeçalho do IFMA.
 
 ## Notas do Manual do TCU — mapeamento das seções
 

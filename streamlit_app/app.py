@@ -134,6 +134,55 @@ st.set_page_config(page_title="Gerador de ETP — IFMA", page_icon="📄", layou
 
 
 # ---------------------------------------------------------------------------
+# Identidade visual IFMA — Manual de Identidade Visual do IFMA (2015)
+# Cores primárias: verde #2F9E41 (Pantone 362 C), vermelho #CD191E
+# (Pantone 187 C), preto e azul #2D2D87. Tipografia: Open Sans.
+# Valores: Inovação, Integração, Diversidade e Identidade.
+# Tripé: Ensino, Pesquisa e Extensão.
+# ---------------------------------------------------------------------------
+IFMA_GREEN = "#2F9E41"
+IFMA_GREEN_DARK = "#1E6B2E"
+IFMA_RED = "#CD191E"
+IFMA_BLUE = "#2D2D87"
+IFMA_GREEN_LIGHT = "#EAF5EC"
+
+
+def inject_ifma_style():
+    """Tipografia Open Sans e cores IFMA em botões, abas e barra lateral."""
+    st.markdown(
+        "<style>"
+        "@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap');"
+        "html, body, [class*='css'] {font-family: 'Open Sans', sans-serif;}"
+        ".block-container {padding-top: 1.2rem; max-width: 1100px;}"
+        "h1, h2, h3 {font-family: 'Open Sans', sans-serif; color: #1A1A1A;}"
+        "div.stButton > button[kind='primary'] {background-color: #2F9E41; border-color: #2F9E41; font-weight: 700;}"
+        "div.stButton > button[kind='primary']:hover {background-color: #248031; border-color: #248031;}"
+        "div.stDownloadButton > button {background-color: #2F9E41; border-color: #2F9E41; color: #FFFFFF; font-weight: 700;}"
+        "div.stDownloadButton > button:hover {background-color: #248031; border-color: #248031; color: #FFFFFF;}"
+        ".stTabs [data-baseweb='tab'] {font-size: 0.85rem; padding: 0.4rem 0.6rem; font-family: 'Open Sans', sans-serif;}"
+        ".stTabs [data-baseweb='tab'][aria-selected='true'] {color: #1E6B2E; border-bottom-color: #2F9E41;}"
+        "[data-testid='stSidebar'] {background-color: #F7FAF7;}"
+        "[data-testid='stSidebar'] h1 {color: #1E6B2E;}"
+        "</style>",
+        unsafe_allow_html=True,
+    )
+
+
+def ifma_header(title: str, subtitle: str):
+    """Cabeçalho institucional: faixa verde, wordmark IFMA e filete vermelho."""
+    st.markdown(
+        f"<div style='background-color: {IFMA_GREEN}; border-radius: 8px; padding: 18px 22px 14px 22px; margin-bottom: 4px;'>"
+        f"<div style='color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: 2px;'>"
+        "INSTITUTO FEDERAL DO MARANHÃO</div>"
+        f"<div style='color: #FFFFFF; font-size: 26px; font-weight: 800; line-height: 1.2; margin-top: 4px;'>{title}</div>"
+        f"<div style='color: #DFF2E3; font-size: 14px; margin-top: 4px;'>{subtitle}</div>"
+        "</div>"
+        f"<div style='height: 4px; background-color: {IFMA_RED}; border-radius: 0 0 8px 8px; margin-bottom: 16px;'></div>",
+        unsafe_allow_html=True,
+    )
+
+
+# ---------------------------------------------------------------------------
 # Carregamento das 16 seções (origem/section-templates.json)
 # ---------------------------------------------------------------------------
 @st.cache_data
@@ -593,6 +642,8 @@ def improve_with_ai(text: str, section_title: str) -> tuple:
 # ---------------------------------------------------------------------------
 def build_markdown(etp: dict) -> str:
     lines = []
+    lines.append("**INSTITUTO FEDERAL DO MARANHÃO — IFMA**")
+    lines.append("")
     lines.append(f"# Estudo Técnico Preliminar — {etp.get('title') or '(sem título)'}")
     lines.append("")
     lines.append(f"**Órgão/Entidade:** {etp.get('orgao') or '—'}")
@@ -645,11 +696,16 @@ def build_markdown(etp: dict) -> str:
 
 def build_docx(etp: dict) -> bytes:
     from docx import Document
-    from docx.shared import Pt
+    from docx.shared import Pt, RGBColor
 
     doc = Document()
     style = doc.styles["Normal"]
     style.font.size = Pt(11)
+    header = doc.add_paragraph()
+    run = header.add_run("INSTITUTO FEDERAL DO MARANHÃO — IFMA")
+    run.bold = True
+    run.font.size = Pt(10)
+    run.font.color.rgb = RGBColor(0x1E, 0x6B, 0x2E)
     doc.add_heading(f"Estudo Técnico Preliminar — {etp.get('title') or '(sem título)'}", level=1)
     table = doc.add_table(rows=0, cols=2)
     table.style = "Table Grid"
@@ -667,7 +723,9 @@ def build_docx(etp: dict) -> bytes:
         row[1].text = str(value)
     for section in SECTIONS:
         number = section["number"]
-        doc.add_heading(section["title"], level=2)
+        heading = doc.add_heading(section["title"], level=2)
+        for run in heading.runs:
+            run.font.color.rgb = RGBColor(0x1E, 0x6B, 0x2E)
         for field in section.get("fields", []):
             val = sec_value(number, field["name"])
             label = field.get("label", field["name"])
@@ -721,6 +779,17 @@ def build_pdf(etp: dict) -> bytes:
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
+    # Faixa institucional IFMA: verde com texto branco e filete vermelho.
+    pdf.set_fill_color(47, 158, 65)
+    pdf.rect(10, 10, 190, 12, style="F")
+    pdf.set_xy(12, 10)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(0, 12, _pdf_text("INSTITUTO FEDERAL DO MARANHAO - IFMA"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_fill_color(205, 25, 30)
+    pdf.rect(10, 22, 190, 1.5, style="F")
+    pdf.set_text_color(0, 0, 0)
+    pdf.ln(6)
     pdf.set_font("Helvetica", "B", 16)
     pdf.multi_cell(0, 8, _pdf_text(f"Estudo Técnico Preliminar — {etp.get('title') or '(sem título)'}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
@@ -739,7 +808,9 @@ def build_pdf(etp: dict) -> bytes:
     for section in SECTIONS:
         number = section["number"]
         pdf.set_font("Helvetica", "B", 13)
+        pdf.set_text_color(30, 107, 46)
         pdf.multi_cell(0, 7, _pdf_text(section["title"]), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(0, 0, 0)
         pdf.set_font("Helvetica", "", 11)
         for field in section.get("fields", []):
             val = sec_value(number, field["name"])
@@ -847,15 +918,8 @@ def render_section_tab(section: dict):
 
 def page_gerador():
     etp = st.session_state["etp"]
-    st.markdown(
-        "<style>"
-        ".block-container {padding-top: 1.5rem;}"
-        ".stTabs [data-baseweb='tab'] {font-size: 0.85rem; padding: 0.4rem 0.6rem;}"
-        "</style>",
-        unsafe_allow_html=True,
-    )
-    st.title("📄 Gerador de ETP — IFMA")
-    st.caption("Estudo Técnico Preliminar — Lei 14.133/2021, art. 18, §1º")
+    inject_ifma_style()
+    ifma_header("Gerador de ETP", "Estudo Técnico Preliminar — Lei 14.133/2021, art. 18, §1º")
     st.caption("⚠️ Sistema assistivo — não substitui análise jurídica nem a responsabilidade administrativa.")
 
     # Identificação (etpWizardSchema.ts: steps 1 e 2)
@@ -903,7 +967,8 @@ def page_gerador():
 
 def page_exportar():
     etp = st.session_state["etp"]
-    st.title("📥 Exportar e salvar")
+    inject_ifma_style()
+    ifma_header("Exportar e salvar", "Confira as pendências, pré-visualize e baixe o documento")
     errors = validate(etp)
     if errors:
         st.warning("O ETP ainda tem pendências (abaixo). Você pode exportar como **rascunho**, mas revise antes do uso oficial.")
@@ -943,9 +1008,19 @@ def page_exportar():
 
 
 def main():
+    inject_ifma_style()
     with st.sidebar:
-        st.title("📄 Gerador de ETP — IFMA")
-        st.caption("Lei 14.133/2021, art. 18, §1º")
+        st.markdown(
+            f"<div style='border-left: 4px solid {IFMA_GREEN}; padding-left: 10px; margin-bottom: 4px;'>"
+            f"<div style='color: {IFMA_GREEN_DARK}; font-size: 22px; font-weight: 800; line-height: 1.1;'>IFMA</div>"
+            "<div style='color: #555555; font-size: 11px; font-weight: 700; letter-spacing: 1px;'>"
+            "INSTITUTO FEDERAL DO MARANHÃO</div>"
+            "<div style='color: #555555; font-size: 12px; margin-top: 4px;'>Gerador de ETP</div>"
+            "</div>"
+            f"<div style='height: 3px; background-color: {IFMA_RED}; border-radius: 2px; margin: 8px 0;'></div>",
+            unsafe_allow_html=True,
+        )
+        st.caption("Lei 14.133/2021, art. 18, §1º · Ensino, Pesquisa e Extensão")
         page = st.radio("Navegação", ["Gerar ETP", "Exportar e salvar"], index=0)
         st.divider()
 
