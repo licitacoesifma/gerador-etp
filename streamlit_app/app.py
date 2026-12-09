@@ -1,0 +1,744 @@
+# Gerador de ETP — IFMA (standalone, sem backend)
+"""
+Gerador de Estudo Técnico Preliminar (ETP) para o IFMA, conforme a
+Lei 14.133/2021, art. 18, §1º.
+
+STANDALONE: não precisa de backend NestJS, Postgres, Redis nem login.
+Os dados vivem na sessão do navegador; salve em JSON para não perder.
+
+Base fiel ao ETP Express (ver origem/CREDITS.md):
+- 13 seções e campos: origem/section-templates.json (o mesmo arquivo do
+  frontend React original).
+- Regras de validação: origem/etpWizardSchema.ts (título 5–200, objeto
+  10–500, justificativa mín. 50, UASG com 6 dígitos, valores >= 0).
+- Seções mínimas obrigatórias: I, IV, VI, VIII e XIII (isRequired=true
+  no JSON original).
+- Prompts de IA (quando há chave OpenAI): origem/prompts/*.yaml
+  (orquestrador, legal, anti-alucinação, clareza).
+
+Modos de geração:
+1. Modelo offline (sempre disponível): monta texto-base a partir do que
+   você preencheu. NÃO inventa leis, valores, datas ou processos.
+2. Melhoria por IA (opcional): usa a API da OpenAI se OPENAI_API_KEY
+   estiver em .streamlit/secrets.toml ou na variável de ambiente.
+
+AVISO: sistema assistivo. Não substitui análise jurídica nem a
+responsabilidade administrativa. Verifique tudo antes do uso oficial.
+Licença: MIT — Copyright (c) 2025 CONFENGE AVALIAÇÕES E INTELIGÊNCIA
+ARTIFICIAL LTDA. (ver LICENSE).
+"""
+
+import json
+import os
+from datetime import date
+from io import BytesIO
+from pathlib import Path
+
+import streamlit as st
+
+# ---------------------------------------------------------------------------
+# Constantes (de origem/etpWizardSchema.ts)
+# ---------------------------------------------------------------------------
+TITLE_MIN, TITLE_MAX = 5, 200
+OBJETO_MIN, OBJETO_MAX = 10, 500
+JUSTIFICATIVA_MIN, JUSTIFICATIVA_MAX = 50, 5000
+UASG_LEN = 6
+
+TEMPLATE_TYPES = {
+    "Geral": "geral",
+    "Obras e serviços de engenharia": "obras",
+    "Tecnologia da Informação (TI)": "ti",
+    "Serviços continuados": "servicos",
+    "Materiais / bens": "materiais",
+}
+
+# Campos específicos por tipo de contratação (etpWizardSchema.ts,
+# obrasDynamicFieldsSchema, tiDynamicFieldsSchema, servicosDynamicFieldsSchema,
+# materiaisDynamicFieldsSchema). Todos opcionais.
+DYNAMIC_FIELDS = {
+    "obras": [
+        ("artRrt", "ART / RRT", "text"),
+        ("memorialDescritivo", "Memorial descritivo", "area"),
+        ("cronogramaFisicoFinanceiro", "Cronograma físico-financeiro", "area"),
+        ("bdiReferencia", "BDI de referência (%)", "number"),
+        ("projetoBasico", "Projeto básico", "area"),
+        ("projetoExecutivo", "Projeto executivo", "area"),
+        ("licencasAmbientais", "Licenças ambientais", "area"),
+        ("planilhaOrcamentaria", "Planilha orçamentária", "area"),
+    ],
+    "ti": [
+        ("especificacoesTecnicas", "Especificações técnicas", "area"),
+        ("nivelServico", "Nível de serviço", "area"),
+        ("metodologiaTrabalho", "Metodologia de trabalho (ágil, cascata ou híbrida)", "text"),
+        ("requisitosSeguranca", "Requisitos de segurança", "area"),
+        ("slaMetricas", "SLA e métricas", "area"),
+        ("arquiteturaTecnica", "Arquitetura técnica", "area"),
+        ("integracaoSistemas", "Integração com sistemas", "area"),
+        ("lgpdConformidade", "Conformidade com a LGPD", "area"),
+    ],
+    "servicos": [
+        ("produtividade", "Produtividade", "area"),
+        ("postosTrabalho", "Postos de trabalho (quantidade)", "number"),
+        ("frequenciaServico", "Frequência do serviço", "text"),
+        ("indicadoresDesempenho", "Indicadores de desempenho (um por linha)", "area"),
+        ("materiaisEquipamentos", "Materiais e equipamentos", "area"),
+        ("uniformesEpi", "Uniformes e EPI", "area"),
+        ("convencaoColetiva", "Convenção coletiva", "text"),
+        ("transicaoContratual", "Transição contratual", "area"),
+    ],
+    "materiais": [
+        ("especificacoesTecnicas", "Especificações técnicas", "area"),
+        ("garantiaMinima", "Garantia mínima", "text"),
+        ("assistenciaTecnica", "Assistência técnica", "area"),
+        ("catalogo", "Catálogo", "text"),
+        ("amostraTeste", "Amostra / teste", "text"),
+        ("laudosTecnicos", "Laudos técnicos", "area"),
+        ("normasAplicaveis", "Normas aplicáveis", "area"),
+        ("embalagensTransporte", "Embalagens e transporte", "area"),
+        ("instalacaoTreinamento", "Instalação e treinamento", "area"),
+    ],
+}
+
+FALLBACK_SECTIONS = [
+    (1, "I - Necessidade da Contratação"),
+    (2, "II - Objetivos da Contratação"),
+    (3, "III - Descrição da Solução"),
+    (4, "IV - Requisitos da Contratação"),
+    (5, "V - Levantamento de Mercado"),
+    (6, "VI - Estimativa de Preços"),
+    (7, "VII - Justificativa para o Parcelamento ou não da Solução"),
+    (8, "VIII - Adequação Orçamentária"),
+    (9, "IX - Resultados Pretendidos"),
+    (10, "X - Providências a serem Adotadas"),
+    (11, "XI - Possíveis Impactos Ambientais"),
+    (12, "XII - Declaração de Viabilidade"),
+    (13, "XIII - Contratações Correlatas e/ou Interdependentes"),
+]
+
+DISCLAIMER = (
+    "DISCLAIMER: este sistema é assistivo e não substitui análise jurídica "
+    "especializada nem a responsabilidade administrativa. Verifique todas as "
+    "informações antes de qualquer encaminhamento. O uso é por conta e risco "
+    "do usuário. (Conforme o aviso do ETP Express original e o prompt legal "
+    "em origem/prompts/legal.yaml.)"
+)
+
+st.set_page_config(page_title="Gerador de ETP — IFMA", page_icon="📄", layout="wide")
+
+
+# ---------------------------------------------------------------------------
+# Carregamento das 13 seções (origem/section-templates.json)
+# ---------------------------------------------------------------------------
+@st.cache_data
+def load_section_templates():
+    path = Path(__file__).resolve().parent.parent / "origem" / "section-templates.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return sorted(data, key=lambda s: s.get("number", 99))
+    except Exception:
+        return [
+            {"number": n, "title": t, "description": "", "isRequired": n in (1, 4, 6, 8, 13), "fields": []}
+            for n, t in FALLBACK_SECTIONS
+        ]
+
+
+SECTIONS = load_section_templates()
+MANDATORY_NUMBERS = [s["number"] for s in SECTIONS if s.get("isRequired")]
+
+
+def new_etp() -> dict:
+    return {
+        "title": "",
+        "orgao": "Instituto Federal do Maranhão — IFMA",
+        "uasg": "",
+        "unidade": "",
+        "responsavel_nome": "",
+        "responsavel_matricula": "",
+        "data": date.today().isoformat(),
+        "objeto": "",
+        "template_type": "Geral",
+        "dynamic": {},
+        "sections": {},  # {numero: {campo: valor}}
+        "generated_by_model": [],  # seções preenchidas pelo modelo offline
+    }
+
+
+if "etp" not in st.session_state:
+    st.session_state["etp"] = new_etp()
+
+
+def sec_value(number: int, field: str, default=""):
+    return st.session_state["etp"]["sections"].get(str(number), {}).get(field, default)
+
+
+def set_sec_value(number: int, field: str, value):
+    st.session_state["etp"]["sections"].setdefault(str(number), {})[field] = value
+
+
+def brl(value) -> str:
+    try:
+        return f"R$ {float(value):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    except (TypeError, ValueError):
+        return "não informado"
+
+
+# ---------------------------------------------------------------------------
+# Validação (regras de origem/etpWizardSchema.ts)
+# ---------------------------------------------------------------------------
+def validate(etp: dict) -> list:
+    errors = []
+    title = (etp.get("title") or "").strip()
+    if len(title) < TITLE_MIN:
+        errors.append(f"Título: mínimo de {TITLE_MIN} caracteres.")
+    if len(title) > TITLE_MAX:
+        errors.append(f"Título: máximo de {TITLE_MAX} caracteres.")
+    objeto = (etp.get("objeto") or "").strip()
+    if len(objeto) < OBJETO_MIN:
+        errors.append(f"Objeto: mínimo de {OBJETO_MIN} caracteres.")
+    if len(objeto) > OBJETO_MAX:
+        errors.append(f"Objeto: máximo de {OBJETO_MAX} caracteres.")
+    uasg = (etp.get("uasg") or "").strip()
+    if uasg and (not uasg.isdigit() or len(uasg) != UASG_LEN):
+        errors.append("UASG: deve conter exatamente 6 dígitos numéricos.")
+    just = (sec_value(1, "justification") or "").strip()
+    if just and len(just) < JUSTIFICATIVA_MIN:
+        errors.append(f"Seção I — Justificativa: mínimo de {JUSTIFICATIVA_MIN} caracteres.")
+    if just and len(just) > JUSTIFICATIVA_MAX:
+        errors.append(f"Seção I — Justificativa: máximo de {JUSTIFICATIVA_MAX} caracteres.")
+    valor = sec_value(6, "estimated_value")
+    if valor not in ("", None):
+        try:
+            if float(valor) < 0:
+                errors.append("Seção VI — Valor estimado: deve ser maior ou igual a 0.")
+        except (TypeError, ValueError):
+            errors.append("Seção VI — Valor estimado: informe um número.")
+    for section in SECTIONS:
+        if not section.get("isRequired"):
+            continue
+        for field in section.get("fields", []):
+            if field.get("required"):
+                val = sec_value(section["number"], field["name"])
+                if val is None or str(val).strip() in ("", "0", "0.0"):
+                    errors.append(
+                        f"Seção {section['number']} ({section['title']}) — "
+                        f"campo obrigatório vazio: {field.get('label', field['name'])}."
+                    )
+    return errors
+
+
+def mandatory_progress(etp: dict) -> tuple:
+    """Retorna (preenchidos, total) dos campos obrigatórios das seções mínimas."""
+    total, done = 0, 0
+    for section in SECTIONS:
+        if not section.get("isRequired"):
+            continue
+        for field in section.get("fields", []):
+            if field.get("required"):
+                total += 1
+                val = sec_value(section["number"], field["name"])
+                if val is not None and str(val).strip() not in ("", "0", "0.0"):
+                    done += 1
+    return done, total
+
+
+# ---------------------------------------------------------------------------
+# Geração por modelo offline (sem IA, sem chave)
+# Regra anti-alucinação (origem/prompts/anti-hallucination.yaml): nunca
+# inventar leis, valores, datas, processos ou órgãos. O que não foi
+# informado aparece como [PREENCHER: ...] para revisão humana.
+# ---------------------------------------------------------------------------
+def model_text(number: int, etp: dict) -> dict:
+    orgao = (etp.get("orgao") or "[PREENCHER: órgão/entidade]").strip() or "[PREENCHER: órgão/entidade]"
+    objeto = (etp.get("objeto") or "[PREENCHER: objeto da contratação]").strip() or "[PREENCHER: objeto da contratação]"
+    unidade = (etp.get("unidade") or "a unidade demandante").strip() or "a unidade demandante"
+    valor = sec_value(6, "estimated_value")
+    valor_txt = brl(valor) if valor not in ("", None) else "[PREENCHER: valor estimado]"
+    fonte = (sec_value(8, "budget_source") or "[PREENCHER: fonte orçamentária]").strip() or "[PREENCHER: fonte orçamentária]"
+    texts = {
+        1: {
+            "description": (
+                f"A presente contratação destina-se a atender à necessidade de {unidade} "
+                f"do(a) {orgao}, consistente em: {objeto}. A ausência da contratação "
+                f"comprometeria a continuidade das atividades administrativas e/ou "
+                f"acadêmicas apoiadas por {unidade}."
+            ),
+            "justification": (
+                f"A contratação justifica-se pelo interesse público na manutenção e na "
+                f"melhoria dos serviços prestados pelo(a) {orgao}. [PREENCHER: descreva "
+                f"a demanda concreta, com dados e análises — por exemplo, quantidades, "
+                f"histórico de consumo ou de contratações anteriores — e os benefícios "
+                f"esperados e os riscos de não contratar.]"
+            ),
+        },
+        2: {"objectives": f"Atender à necessidade descrita na Seção I, garantindo a execução de: {objeto}, com qualidade, economicidade e observância da Lei 14.133/2021."},
+        3: {"solution": f"Solução pretendida: {objeto}. [PREENCHER: descreva a solução escolhida, suas características essenciais e por que ela atende à necessidade.]"},
+        4: {
+            "functional_requirements": f"[PREENCHER: requisitos funcionais — o que a solução precisa fazer para atender {unidade}.]",
+            "technical_requirements": f"[PREENCHER: requisitos técnicos objetivos e mensuráveis, sem direcionamento a marca ou fornecedor específico, conforme a IN SEGES/ME nº 40/2020.]",
+            "legal_requirements": "Observância à Lei 14.133/2021 e às normas aplicáveis ao objeto. [PREENCHER: normas específicas do objeto, se houver.]",
+        },
+        5: {"market_analysis": "[PREENCHER: levantamento das soluções disponíveis no mercado, com fornecedores, modelos de contratação e preços de referência — sem inventar valores.]"},
+        6: {
+            "estimated_value": valor,
+            "methodology": "Estimativa elaborada com base em pesquisa de preços conforme o art. 23 da Lei 14.133/2021. [PREENCHER: metodologia — ex.: mediana de preços do PNCP, contratações similares, orçamentos de fornecedores — e as fontes consultadas.]",
+            "market_research": "[PREENCHER: resultados da pesquisa de mercado que sustentam o valor estimado. Não inclua valores sem fonte.]",
+        },
+        7: {"parceling": "[PREENCHER: justificar o parcelamento ou a não divisão da solução, considerando a viabilidade técnica e econômica e o art. 40, §2º, da Lei 14.133/2021.]"},
+        8: {
+            "budget_source": fonte if fonte.startswith("[PREENCHER") else fonte,
+            "availability": f"Há adequação orçamentária para a despesa estimada de {valor_txt}, conforme a fonte indicada. [PREENCHER: confirme a dotação orçamentária, o programa de trabalho e a disponibilidade efetiva antes do encaminhamento.]",
+        },
+        9: {"expected_results": f"Com a contratação, espera-se: a execução de {objeto} com a qualidade requerida, a continuidade dos serviços de {unidade} e a economicidade na aplicação dos recursos públicos."},
+        10: {"actions": "[PREENCHER: providências a serem adotadas antes da contratação — ex.: designação de fiscais, capacitação, adequação de espaço, cronograma.]"},
+        11: {"environmental_impact": "[PREENCHER: possíveis impactos ambientais e medidas mitigadoras; se não houver impacto relevante, registre essa avaliação.]"},
+        12: {"viability": "Diante do exposto, declara-se a viabilidade da contratação, condicionada à confirmação da disponibilidade orçamentária e à validação jurídica deste estudo. [PREENCHER: ajuste a conclusão após revisar todas as seções.]"},
+        13: {
+            "related_contracts": "[PREENCHER: liste contratações correlatas ou interdependentes, se houver; caso não haja, registre expressamente.]",
+            "analysis": "[PREENCHER: análise das relações de dependência ou de complementaridade com as contratações listadas e dos riscos de contratar isoladamente.]",
+        },
+    }
+    return texts.get(number, {})
+
+
+def fill_section_with_model(number: int):
+    etp = st.session_state["etp"]
+    generated = model_text(number, etp)
+    for field_name, text in generated.items():
+        current = sec_value(number, field_name)
+        if current is None or str(current).strip() in ("", "0", "0.0"):
+            set_sec_value(number, field_name, text)
+    if number not in etp["generated_by_model"]:
+        etp["generated_by_model"].append(number)
+
+
+def fill_all_with_model():
+    for section in SECTIONS:
+        fill_section_with_model(section["number"])
+
+
+# ---------------------------------------------------------------------------
+# Melhoria por IA (opcional — só com OPENAI_API_KEY)
+# Prompts de origem/prompts/: orquestrador + legal + anti-alucinação + clareza.
+# ---------------------------------------------------------------------------
+def openai_key() -> str:
+    try:
+        key = st.secrets.get("OPENAI_API_KEY", "")
+    except Exception:
+        key = ""
+    return key or os.environ.get("OPENAI_API_KEY", "")
+
+
+AI_SYSTEM_PROMPT = (
+    "Você é um assistente especializado em elaboração de Estudos Técnicos "
+    "Preliminares (ETP) conforme a Lei 14.133/2021 e a IN SEGES/ME nº 40/2020. "
+    "Melhore o texto abaixo mantendo os fatos informados: seja objetivo e claro, "
+    "use linguagem formal mas acessível, frases curtas e voz ativa. "
+    "NUNCA invente números de leis ou normas, artigos, valores monetários, "
+    "datas, prazos, números de processo, nomes de pessoas ou órgãos. "
+    "Se faltar informação, mantenha o marcador [PREENCHER: ...] em vez de "
+    "inventar. Ao final, acrescente: '⚠️ Este conteúdo requer validação "
+    "jurídica antes do uso oficial.' Responda apenas com o texto melhorado."
+)
+
+
+def improve_with_ai(text: str, section_title: str) -> tuple:
+    """Retorna (ok, texto_ou_erro)."""
+    import requests
+
+    key = openai_key()
+    if not key:
+        return False, "Sem chave OpenAI configurada (secrets ou variável OPENAI_API_KEY)."
+    try:
+        model = "gpt-4o-mini"
+        try:
+            model = st.secrets.get("OPENAI_MODEL", model)
+        except Exception:
+            pass
+        resp = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": AI_SYSTEM_PROMPT},
+                    {"role": "user", "content": f"Seção: {section_title}\n\nTexto:\n{text}"},
+                ],
+                "temperature": 0.3,
+            },
+            timeout=60,
+        )
+    except Exception as exc:
+        return False, f"Falha ao chamar a OpenAI: {exc}"
+    if resp.status_code != 200:
+        return False, f"OpenAI respondeu HTTP {resp.status_code}: {resp.text[:300]}"
+    try:
+        return True, resp.json()["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, ValueError):
+        return False, "Resposta inesperada da OpenAI."
+
+
+# ---------------------------------------------------------------------------
+# Documento final (Markdown / DOCX / PDF / JSON)
+# ---------------------------------------------------------------------------
+def build_markdown(etp: dict) -> str:
+    lines = []
+    lines.append(f"# Estudo Técnico Preliminar — {etp.get('title') or '(sem título)'}")
+    lines.append("")
+    lines.append(f"**Órgão/Entidade:** {etp.get('orgao') or '—'}")
+    lines.append(f"**UASG:** {etp.get('uasg') or '—'}")
+    lines.append(f"**Unidade demandante:** {etp.get('unidade') or '—'}")
+    lines.append(f"**Responsável técnico:** {etp.get('responsavel_nome') or '—'}"
+                 + (f" (matrícula {etp.get('responsavel_matricula')})" if etp.get("responsavel_matricula") else ""))
+    lines.append(f"**Data de elaboração:** {etp.get('data') or '—'}")
+    lines.append(f"**Tipo de contratação:** {etp.get('template_type') or 'Geral'}")
+    lines.append("")
+    lines.append(f"**Objeto:** {etp.get('objeto') or '—'}")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    for section in SECTIONS:
+        number = section["number"]
+        lines.append(f"## {section['title']}")
+        lines.append("")
+        fields = section.get("fields", [])
+        if not fields:
+            lines.append("_(Seção sem campos no template original.)_")
+            lines.append("")
+            continue
+        for field in fields:
+            val = sec_value(number, field["name"])
+            label = field.get("label", field["name"])
+            if field.get("type") == "number":
+                text = brl(val) if val not in ("", None) else "—"
+            else:
+                text = str(val).strip() if val is not None else ""
+                text = text if text else "—"
+            lines.append(f"**{label}:** {text}")
+            lines.append("")
+    dynamic = etp.get("dynamic") or {}
+    filled_dynamic = {k: v for k, v in dynamic.items() if v not in ("", None, 0)}
+    if filled_dynamic:
+        lines.append("## Campos específicos do tipo de contratação")
+        lines.append("")
+        for key, value in filled_dynamic.items():
+            lines.append(f"- **{key}:** {value}")
+        lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append(f"> {DISCLAIMER}")
+    lines.append("")
+    lines.append("_Base legal: Lei 14.133/2021, art. 18, §1º; IN SEGES/ME nº 40/2020. "
+                 "Gerado pelo Gerador de ETP — IFMA (recorte do ETP Express, licença MIT)._")
+    return "\n".join(lines)
+
+
+def build_docx(etp: dict) -> bytes:
+    from docx import Document
+    from docx.shared import Pt
+
+    doc = Document()
+    style = doc.styles["Normal"]
+    style.font.size = Pt(11)
+    doc.add_heading(f"Estudo Técnico Preliminar — {etp.get('title') or '(sem título)'}", level=1)
+    table = doc.add_table(rows=0, cols=2)
+    table.style = "Table Grid"
+    for label, value in [
+        ("Órgão/Entidade", etp.get("orgao") or "—"),
+        ("UASG", etp.get("uasg") or "—"),
+        ("Unidade demandante", etp.get("unidade") or "—"),
+        ("Responsável técnico", etp.get("responsavel_nome") or "—"),
+        ("Data de elaboração", etp.get("data") or "—"),
+        ("Tipo de contratação", etp.get("template_type") or "Geral"),
+        ("Objeto", etp.get("objeto") or "—"),
+    ]:
+        row = table.add_row().cells
+        row[0].text = label
+        row[1].text = str(value)
+    for section in SECTIONS:
+        number = section["number"]
+        doc.add_heading(section["title"], level=2)
+        for field in section.get("fields", []):
+            val = sec_value(number, field["name"])
+            label = field.get("label", field["name"])
+            if field.get("type") == "number":
+                text = brl(val) if val not in ("", None) else "—"
+            else:
+                text = str(val).strip() if val is not None else ""
+                text = text if text else "—"
+            p = doc.add_paragraph()
+            run = p.add_run(f"{label}: ")
+            run.bold = True
+            p.add_run(text)
+    dynamic = etp.get("dynamic") or {}
+    filled_dynamic = {k: v for k, v in dynamic.items() if v not in ("", None, 0)}
+    if filled_dynamic:
+        doc.add_heading("Campos específicos do tipo de contratação", level=2)
+        for key, value in filled_dynamic.items():
+            doc.add_paragraph(f"{key}: {value}", style="List Bullet")
+    doc.add_heading("Aviso", level=2)
+    doc.add_paragraph(DISCLAIMER)
+    buffer = BytesIO()
+    doc.save(buffer)
+    return buffer.getvalue()
+
+
+def _pdf_text(text: str) -> str:
+    """fpdf2 com fontes padrão só aceita latin-1: troca o que não cabe."""
+    return (
+        str(text)
+        .replace("—", "-")
+        .replace("–", "-")
+        .replace("“", '"').replace("”", '"')
+        .replace("‘", "'").replace("’", "'")
+        .replace("⚠️", "ATENCAO:")
+        .replace("•", "-")
+        .encode("latin-1", "replace")
+        .decode("latin-1")
+    )
+
+
+def build_pdf(etp: dict) -> bytes:
+    from fpdf import FPDF
+
+    class EtpPdf(FPDF):
+        def footer(self):
+            self.set_y(-15)
+            self.set_font("Helvetica", "I", 8)
+            self.cell(0, 10, _pdf_text(f"Página {self.page_no()}/{{nb}} — Gerador de ETP — IFMA (assistivo)"), align="C")
+
+    pdf = EtpPdf()
+    pdf.alias_nb_pages()
+    pdf.set_auto_page_break(auto=True, margin=20)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.multi_cell(0, 8, _pdf_text(f"Estudo Técnico Preliminar — {etp.get('title') or '(sem título)'}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "", 11)
+    for label, value in [
+        ("Órgão/Entidade", etp.get("orgao") or "—"),
+        ("UASG", etp.get("uasg") or "—"),
+        ("Unidade demandante", etp.get("unidade") or "—"),
+        ("Responsável técnico", etp.get("responsavel_nome") or "—"),
+        ("Data de elaboração", etp.get("data") or "—"),
+        ("Tipo de contratação", etp.get("template_type") or "Geral"),
+        ("Objeto", etp.get("objeto") or "—"),
+    ]:
+        pdf.multi_cell(0, 6, _pdf_text(f"{label}: {value}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    for section in SECTIONS:
+        number = section["number"]
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.multi_cell(0, 7, _pdf_text(section["title"]), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 11)
+        for field in section.get("fields", []):
+            val = sec_value(number, field["name"])
+            label = field.get("label", field["name"])
+            if field.get("type") == "number":
+                text = brl(val) if val not in ("", None) else "—"
+            else:
+                text = str(val).strip() if val is not None else ""
+                text = text if text else "—"
+            pdf.multi_cell(0, 6, _pdf_text(f"{label}: {text}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+    pdf.set_font("Helvetica", "I", 9)
+    pdf.multi_cell(0, 5, _pdf_text(DISCLAIMER), new_x="LMARGIN", new_y="NEXT")
+    return bytes(pdf.output())
+
+
+def etp_to_json(etp: dict) -> str:
+    return json.dumps(etp, ensure_ascii=False, indent=2)
+
+
+def etp_from_json(raw: str) -> tuple:
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        return False, f"JSON inválido: {exc}"
+    if not isinstance(data, dict) or "sections" not in data:
+        return False, "JSON inválido: não parece um ETP salvo por este gerador."
+    merged = new_etp()
+    merged.update(data)
+    return True, merged
+
+
+# ---------------------------------------------------------------------------
+# Interface
+# ---------------------------------------------------------------------------
+def render_section_tab(section: dict):
+    etp = st.session_state["etp"]
+    number = section["number"]
+    st.markdown(f"### {section['title']}")
+    if section.get("description"):
+        st.caption(section["description"])
+    if section.get("helpText"):
+        st.info(section["helpText"])
+    if number in etp.get("generated_by_model", []):
+        st.caption("✏️ Parte desta seção foi preenchida pelo modelo offline — revise antes de usar.")
+    for field in section.get("fields", []):
+        key = f"s{number}_{field['name']}"
+        label = field.get("label", field["name"])
+        help_text = field.get("helpText", "")
+        placeholder = field.get("placeholder", "")
+        ftype = field.get("type", "text")
+        current = sec_value(number, field["name"])
+        if ftype == "number":
+            value = st.number_input(label, value=float(current or 0), min_value=0.0, step=0.01, format="%.2f", help=help_text, key=key)
+            set_sec_value(number, field["name"], value if value else "")
+        elif ftype == "richtext":
+            value = st.text_area(label, value=str(current or ""), help=help_text, placeholder=placeholder, key=key, height=120)
+            set_sec_value(number, field["name"], value)
+        else:
+            value = st.text_input(label, value=str(current or ""), help=help_text, placeholder=placeholder, key=key)
+            set_sec_value(number, field["name"], value)
+
+    col1, col2 = st.columns(2)
+    if col1.button("Gerar texto-base por modelo (offline)", key=f"model_{number}", use_container_width=True):
+        fill_section_with_model(number)
+        st.rerun()
+    if col2.button("Melhorar esta seção com IA", key=f"ai_{number}", use_container_width=True):
+        if not openai_key():
+            st.error("Sem chave OpenAI configurada. O modelo offline continua disponível.")
+        else:
+            texts = []
+            for field in section.get("fields", []):
+                val = sec_value(number, field["name"])
+                if val not in ("", None):
+                    texts.append(f"{field.get('label', field['name'])}: {val}")
+            if not texts:
+                st.warning("Preencha ao menos um campo desta seção (ou gere o texto-base) antes de melhorar com IA.")
+            else:
+                with st.spinner("Melhorando com IA..."):
+                    ok, result = improve_with_ai("\n".join(texts), section["title"])
+                if ok:
+                    first_field = section["fields"][0]["name"] if section.get("fields") else None
+                    if first_field:
+                        set_sec_value(number, first_field, result)
+                    st.success("Seção melhorada com IA. Revise o resultado.")
+                    st.rerun()
+                else:
+                    st.error(result)
+
+
+def page_gerador():
+    etp = st.session_state["etp"]
+    st.title("📄 Gerador de ETP — IFMA")
+    st.caption("Estudo Técnico Preliminar — Lei 14.133/2021, art. 18, §1º · Standalone, sem backend, sem login")
+    st.warning(f"⚠️ {DISCLAIMER}")
+
+    done, total = mandatory_progress(etp)
+    st.progress(done / max(total, 1), text=f"Seções mínimas obrigatórias (I, IV, VI, VIII, XIII): {done}/{total} campos preenchidos")
+
+    # Identificação (etpWizardSchema.ts: steps 1 e 2)
+    with st.expander("1 · Identificação e objeto", expanded=True):
+        etp["title"] = st.text_input("Título do ETP * (5 a 200 caracteres)", value=etp.get("title", ""), placeholder="ETP — Contratação de ...")
+        etp["orgao"] = st.text_input("Órgão/Entidade", value=etp.get("orgao", ""))
+        col1, col2 = st.columns(2)
+        etp["uasg"] = col1.text_input("UASG (6 dígitos)", value=etp.get("uasg", ""), placeholder="158128", max_chars=6)
+        etp["unidade"] = col2.text_input("Unidade demandante", value=etp.get("unidade", ""), placeholder="Reitoria / Campus ...")
+        col3, col4 = st.columns(2)
+        etp["responsavel_nome"] = col3.text_input("Responsável técnico (nome)", value=etp.get("responsavel_nome", ""))
+        etp["responsavel_matricula"] = col4.text_input("Responsável técnico (matrícula)", value=etp.get("responsavel_matricula", ""))
+        etp["data"] = st.date_input("Data de elaboração", value=date.fromisoformat(etp.get("data"))) .isoformat() if etp.get("data") else date.today().isoformat()
+        etp["objeto"] = st.text_area("Objeto da contratação * (10 a 500 caracteres)", value=etp.get("objeto", ""), placeholder="Contratação de empresa especializada em ...", height=100)
+        etp["template_type"] = st.selectbox("Tipo de contratação", list(TEMPLATE_TYPES.keys()), index=list(TEMPLATE_TYPES.keys()).index(etp.get("template_type", "Geral")))
+
+    # Campos específicos do tipo (etpWizardSchema.ts: dynamicFields)
+    dyn_key = TEMPLATE_TYPES.get(etp.get("template_type", "Geral"), "geral")
+    if dyn_key in DYNAMIC_FIELDS:
+        with st.expander("2 · Campos específicos do tipo de contratação (opcional)"):
+            for name, label, ftype in DYNAMIC_FIELDS[dyn_key]:
+                current = etp["dynamic"].get(name, "")
+                if ftype == "number":
+                    etp["dynamic"][name] = st.number_input(label, value=float(current or 0), min_value=0.0, key=f"dyn_{name}")
+                elif ftype == "area":
+                    etp["dynamic"][name] = st.text_area(label, value=str(current or ""), key=f"dyn_{name}")
+                else:
+                    etp["dynamic"][name] = st.text_input(label, value=str(current or ""), key=f"dyn_{name}")
+
+    # 13 seções
+    st.subheader("3 · As 13 seções do ETP")
+    if st.button("Gerar texto-base de TODAS as seções por modelo (offline)", type="primary", use_container_width=True):
+        fill_all_with_model()
+        st.success("Texto-base gerado por modelo. Revise cada seção — os trechos com [PREENCHER: ...] precisam de você.")
+        st.rerun()
+    tabs = st.tabs([f"{s['number']}. {s['title'].split(' - ', 1)[-1][:24]}" for s in SECTIONS])
+    for tab, section in zip(tabs, SECTIONS):
+        with tab:
+            render_section_tab(section)
+
+    errors = validate(etp)
+    st.subheader("4 · Validação")
+    if errors:
+        for err in errors:
+            st.error(f"• {err}")
+    else:
+        st.success("✅ ETP válido: identificação e seções mínimas obrigatórias (I, IV, VI, VIII e XIII) preenchidas.")
+
+
+def page_exportar():
+    etp = st.session_state["etp"]
+    st.title("📥 Exportar e salvar")
+    errors = validate(etp)
+    if errors:
+        st.warning("O ETP ainda tem pendências (abaixo). Você pode exportar como **rascunho**, mas revise antes do uso oficial.")
+        for err in errors:
+            st.error(f"• {err}")
+    else:
+        st.success("✅ ETP válido e pronto para exportar.")
+    st.subheader("Pré-visualização (Markdown)")
+    st.text_area("Documento", value=build_markdown(etp), height=400, key="preview_md")
+
+    st.subheader("Exportar documento")
+    col1, col2, col3, col4 = st.columns(4)
+    col1.download_button("⬇️ Markdown (.md)", data=build_markdown(etp), file_name="etp.md", mime="text/markdown", use_container_width=True)
+    col2.download_button("⬇️ JSON (.json)", data=etp_to_json(etp), file_name="etp.json", mime="application/json", use_container_width=True)
+    try:
+        docx_bytes = build_docx(etp)
+        col3.download_button("⬇️ Word (.docx)", data=docx_bytes, file_name="etp.docx", mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document", use_container_width=True)
+    except Exception as exc:
+        col3.error(f"DOCX indisponível: {exc}")
+    try:
+        pdf_bytes = build_pdf(etp)
+        col4.download_button("⬇️ PDF (.pdf)", data=pdf_bytes, file_name="etp.pdf", mime="application/pdf", use_container_width=True)
+    except Exception as exc:
+        col4.error(f"PDF indisponível: {exc}")
+
+    st.subheader("Salvar / carregar")
+    st.caption("O app não tem banco de dados: baixe o JSON para guardar o ETP e carregue-o depois para continuar.")
+    uploaded = st.file_uploader("Carregar ETP salvo (.json)", type=["json"])
+    if uploaded is not None and st.button("Carregar este arquivo"):
+        ok, result = etp_from_json(uploaded.getvalue().decode("utf-8"))
+        if ok:
+            st.session_state["etp"] = result
+            st.success("ETP carregado.")
+            st.rerun()
+        else:
+            st.error(result)
+
+
+def main():
+    with st.sidebar:
+        st.title("📄 Gerador de ETP — IFMA")
+        st.caption("Lei 14.133/2021, art. 18, §1º")
+        page = st.radio("Navegação", ["Gerar ETP", "Exportar e salvar"], index=0)
+        st.divider()
+        if openai_key():
+            st.success("IA (OpenAI) disponível — melhoria de texto ativada.")
+        else:
+            st.info("Sem chave OpenAI: funciona só com o modelo offline. Para ativar a IA, configure OPENAI_API_KEY nos Secrets do Streamlit Cloud.")
+        done, total = mandatory_progress(st.session_state["etp"])
+        st.metric("Seções mínimas", f"{done}/{total} campos")
+        st.divider()
+        if st.button("🗑️ Novo ETP (limpar tudo)", use_container_width=True):
+            st.session_state["etp"] = new_etp()
+            st.rerun()
+        st.caption("Recorte do ETP Express (MIT — © 2025 CONFENGE). Ver origem/CREDITS.md.")
+        st.caption("Sistema assistivo — não substitui análise jurídica.")
+    if page == "Gerar ETP":
+        page_gerador()
+    else:
+        page_exportar()
+
+
+if __name__ == "__main__":
+    main()

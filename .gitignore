@@ -1,0 +1,15 @@
+# Python / Streamlit
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Segredos — NUNCA versionar
+.streamlit/secrets.toml
+.env
+.env.*
+
+# Sistema
+.DS_Store
+Thumbs.db

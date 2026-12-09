@@ -1,0 +1,51 @@
+# Créditos e origem
+
+## De onde veio
+
+Este projeto é um **recorte derivado** do **ETP Express**, um sistema de
+elaboração assistida de Estudos Técnicos Preliminares (ETP) conforme a
+Lei 14.133/2021.
+
+- **Projeto original:** ETP Express
+- **Titular do copyright:** CONFENGE AVALIAÇÕES E INTELIGÊNCIA ARTIFICIAL LTDA.
+- **Licença original:** MIT License — Copyright (c) 2025 CONFENGE
+  AVALIAÇÕES E INTELIGÊNCIA ARTIFICIAL LTDA. (ver `LICENSE` na raiz e
+  `origem/LICENSE`)
+- **Repositório original:** https://github.com/tjsasakifln/etp-express
+
+## O que foi aproveitado (pasta `origem/`)
+
+Cópias fiéis, sem alteração, do projeto original:
+
+| Arquivo em `origem/` | Origem no ETP Express |
+|---|---|
+| `LICENSE` | `LICENSE` |
+| `section-templates.json` | `frontend/public/data/section-templates.json` — as 13 seções do ETP e seus campos |
+| `etpWizardSchema.ts` | `frontend/src/schemas/etpWizardSchema.ts` — regras de validação do assistente (tamanhos mínimos/máximos, UASG com 6 dígitos etc.) |
+| `prompts/orchestrator.yaml` | `backend/prompts/orchestrator.yaml` — prompt-base do orquestrador |
+| `prompts/legal.yaml` | `backend/prompts/legal.yaml` — conformidade legal (Lei 14.133/2021, IN SEGES/ME 40/2020) |
+| `prompts/anti-hallucination.yaml` | `backend/prompts/anti-hallucination.yaml` — regras contra invenção de fatos |
+| `prompts/clareza.yaml` | `backend/prompts/clareza.yaml` — clareza e legibilidade |
+| `prompts/fundamentacao.yaml` | `backend/prompts/fundamentacao.yaml` — fundamentação |
+| `prompts/simplificacao.yaml` | `backend/prompts/simplificacao.yaml` — simplificação de linguagem |
+| `prompts/prompt-template.schema.json` | `backend/prompts/prompt-template.schema.json` |
+
+Também foram lidos como referência (sem copiar o código):
+`frontend/src/pages/CreateETPPage.tsx` e `ETPEditor.tsx` (fluxo do
+assistente e do editor), `backend/src/modules/etps`, `sections`,
+`orchestrator` e `templates` (endpoints e regras do backend).
+
+## O que é novo aqui
+
+O aplicativo em `streamlit_app/` foi **escrito do zero** para o IFMA:
+um gerador de ETP standalone em Streamlit, sem o backend NestJS, sem
+Postgres e sem Redis do projeto original. Ele usa os templates e as
+regras acima, gera texto-base por modelo offline e, opcionalmente,
+melhora o texto com a API da OpenAI se houver chave configurada.
+
+## Licença deste recorte
+
+MIT License, nos mesmos termos do original. O aviso de copyright da
+CONFENGE deve ser mantido em todas as cópias ou partes substanciais,
+conforme a licença MIT. As modificações e o app Streamlit novo são
+distribuídos sob a mesma licença MIT.
