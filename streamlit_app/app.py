@@ -149,6 +149,41 @@ SECTIONS = load_section_templates()
 MANDATORY_NUMBERS = [s["number"] for s in SECTIONS if s.get("isRequired")]
 
 
+# ---------------------------------------------------------------------------
+# Notas explicativas do Manual do TCU (origem/notas-tcu.json)
+# Uma nota por seção, com a base legal e o item do manual. As notas são
+# orientação para quem preenche — NÃO entram no documento exportado.
+# ---------------------------------------------------------------------------
+@st.cache_data
+def load_tcu_notes():
+    path = Path(__file__).resolve().parent.parent / "origem" / "notas-tcu.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        notes = {n["secao"]: n for n in data.get("notas", [])}
+        return notes, data.get("itens_sem_aba_propria", []), data.get("fonte", "")
+    except Exception:
+        return {}, [], ""
+
+
+TCU_NOTES, TCU_MISSING_ITEMS, TCU_SOURCE = load_tcu_notes()
+
+
+def tcu_note_box(section_number: int):
+    """Mostra a nota explicativa do Manual do TCU da seção, se houver."""
+    note = TCU_NOTES.get(section_number)
+    if not note:
+        return
+    st.info(
+        f"📘 **Nota do Manual do TCU — {note.get('manual', '')}**\n\n"
+        f"{note.get('nota', '')}\n\n"
+        f"⚠️ *Risco apontado pelo TCU: {note.get('risco', '')}*"
+    )
+    st.caption(
+        f"Base legal: {note.get('lei', '')} · Fonte: {note.get('manual', '')} — "
+        "nota de orientação, não entra no documento exportado."
+    )
+
+
 def new_etp() -> dict:
     return {
         "title": "",
@@ -740,6 +775,7 @@ def render_section_tab(section: dict):
         st.caption(section["description"])
     if section.get("helpText"):
         st.info(section["helpText"])
+    tcu_note_box(number)
     if number in etp.get("generated_by_model", []):
         st.caption("✏️ Parte desta seção foi preenchida pelo modelo offline — revise antes de usar.")
     for field in section.get("fields", []):
@@ -795,6 +831,15 @@ def page_gerador():
 
     done, total = mandatory_progress(etp)
     st.progress(done / max(total, 1), text=f"Seções mínimas obrigatórias (I, IV, VI, VIII, XIII): {done}/{total} campos preenchidos")
+
+    # Dois elementos da Lei não têm aba própria neste gerador (ver notas-tcu.json).
+    if TCU_MISSING_ITEMS:
+        with st.expander("⚠️ Dois elementos da Lei 14.133/2021 não têm aba própria aqui — leia antes de preencher", expanded=False):
+            for item in TCU_MISSING_ITEMS:
+                st.markdown(f"**{item.get('titulo', '')}** — {item.get('manual', '')} · {item.get('lei', '')}")
+                st.markdown(item.get("nota", ""))
+            if TCU_SOURCE:
+                st.caption(TCU_SOURCE)
 
     # Identificação (etpWizardSchema.ts: steps 1 e 2)
     with st.expander("1 · Identificação e objeto", expanded=True):

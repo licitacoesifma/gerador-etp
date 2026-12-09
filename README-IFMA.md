@@ -39,6 +39,43 @@ deve ser mantido em qualquer cópia).
 - **Exportação**: PDF, DOCX (Word), JSON e Markdown.
 - **Salvar / carregar**: baixe o ETP em JSON e carregue depois para
   continuar — o app não tem banco de dados.
+- **Notas explicativas do Manual do TCU em cada seção**: ao abrir uma
+  aba, aparece uma caixa azul com o que o Manual do TCU diz sobre
+  aquela seção (item 4.1.x), a base legal e o principal risco apontado
+  pelo TCU. As notas estão em `origem/notas-tcu.json` e o manual
+  completo, em `origem/manual-tcu-etp-somente.md`. **As notas são
+  orientação para quem preenche e não entram no documento exportado.**
+
+## Notas do Manual do TCU — mapeamento das seções
+
+A ordem das seções neste gerador é a do modelo original do ETP Express,
+e não a ordem dos incisos do art. 18, §1º, da Lei 14.133/2021. A nota de
+cada seção indica o inciso correspondente, para não confundir a
+numeração:
+
+| Seção no gerador | Inciso da Lei 14.133/2021, art. 18, §1º | Manual do TCU |
+|---|---|---|
+| 1. Necessidade da Contratação | I (obrigatório) | 4.1.1 |
+| 2. Objetivos da Contratação | sem inciso próprio (desdobra I e IX) | 4.1 e 4.1.9 |
+| 3. Descrição da Solução | VII | 4.1.7 |
+| 4. Requisitos da Contratação | III | 4.1.3 |
+| 5. Levantamento de Mercado | V | 4.1.5 |
+| 6. Estimativa de Preços | VI (obrigatório) | 4.1.6 |
+| 7. Justificativa para o Parcelamento | VIII (obrigatório) | 4.1.8 |
+| 8. Adequação Orçamentária | sem inciso próprio no §1º (art. 18, caput, e art. 72, IV) | 4.1.2 e 4.1.6 |
+| 9. Resultados Pretendidos | IX | 4.1.9 |
+| 10. Providências a serem Adotadas | X | 4.1.10 |
+| 11. Possíveis Impactos Ambientais | XII | 4.1.12 |
+| 12. Declaração de Viabilidade | XIII (obrigatório) | 4.1.13 |
+| 13. Contratações Correlatas | XI | 4.1.11 |
+
+**Atenção — dois elementos da Lei não têm aba própria neste gerador:**
+II, previsão da contratação no PCA (Manual do TCU, 4.1.2), e IV,
+estimativas das quantidades com memória de cálculo (Manual do TCU,
+4.1.4, elemento obrigatório). O app avisa isso num quadro no topo da
+página de geração. Até que sejam criadas abas próprias, registre a
+previsão no PCA na Identificação ou na Seção I, e as quantidades com
+memória de cálculo no campo Metodologia da Seção VI.
 
 ## O que ficou de fora de propósito
 
