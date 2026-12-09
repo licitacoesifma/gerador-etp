@@ -775,10 +775,22 @@ def etp_from_json(raw: str) -> tuple:
 # ---------------------------------------------------------------------------
 # Interface
 # ---------------------------------------------------------------------------
+# Inciso da Lei 14.133/2021, art. 18, § 1º, de cada seção obrigatória (§ 2º).
+MANDATORY_INCISOS = {2: "I", 7: "IV", 8: "VI", 9: "VIII", 15: "XIII"}
+
+
 def render_section_tab(section: dict):
     etp = st.session_state["etp"]
     number = section["number"]
     st.markdown(f"### {section['title']}")
+    if section.get("isRequired"):
+        inciso = MANDATORY_INCISOS.get(number, "")
+        required_fields = [f.get("label", f["name"]) for f in section.get("fields", []) if f.get("required")]
+        st.success(
+            f"⭐ **Seção obrigatória** — Lei 14.133/2021, art. 18, § 2º (inciso {inciso}). "
+            "Esta seção deve constar do ETP."
+            + (f" Campos obrigatórios: {', '.join(required_fields)}." if required_fields else "")
+        )
     if section.get("description"):
         st.caption(section["description"])
     if section.get("helpText"):
@@ -789,6 +801,8 @@ def render_section_tab(section: dict):
     for field in section.get("fields", []):
         key = f"s{number}_{field['name']}"
         label = field.get("label", field["name"])
+        if field.get("required"):
+            label += " *"
         help_text = field.get("helpText", "")
         placeholder = field.get("placeholder", "")
         ftype = field.get("type", "text")
@@ -833,15 +847,19 @@ def render_section_tab(section: dict):
 
 def page_gerador():
     etp = st.session_state["etp"]
+    st.markdown(
+        "<style>"
+        ".block-container {padding-top: 1.5rem;}"
+        ".stTabs [data-baseweb='tab'] {font-size: 0.85rem; padding: 0.4rem 0.6rem;}"
+        "</style>",
+        unsafe_allow_html=True,
+    )
     st.title("📄 Gerador de ETP — IFMA")
-    st.caption("Estudo Técnico Preliminar — Lei 14.133/2021, art. 18, §1º · Standalone, sem backend, sem login")
-    st.warning(f"⚠️ {DISCLAIMER}")
-
-    done, total = mandatory_progress(etp)
-    st.progress(done / max(total, 1), text=f"Seções mínimas obrigatórias (2, 7, 8, 9 e 15 — incisos I, IV, VI, VIII e XIII): {done}/{total} campos preenchidos")
+    st.caption("Estudo Técnico Preliminar — Lei 14.133/2021, art. 18, §1º")
+    st.caption("⚠️ Sistema assistivo — não substitui análise jurídica nem a responsabilidade administrativa.")
 
     # Identificação (etpWizardSchema.ts: steps 1 e 2)
-    with st.expander("1 · Identificação e objeto", expanded=True):
+    with st.expander("Identificação e objeto", expanded=True):
         etp["title"] = st.text_input("Título do ETP * (5 a 200 caracteres)", value=etp.get("title", ""), placeholder="ETP — Contratação de ...")
         etp["orgao"] = st.text_input("Órgão/Entidade", value=etp.get("orgao", ""))
         col1, col2 = st.columns(2)
@@ -857,7 +875,7 @@ def page_gerador():
     # Campos específicos do tipo (etpWizardSchema.ts: dynamicFields)
     dyn_key = TEMPLATE_TYPES.get(etp.get("template_type", "Geral"), "geral")
     if dyn_key in DYNAMIC_FIELDS:
-        with st.expander("2 · Campos específicos do tipo de contratação (opcional)"):
+        with st.expander("Campos específicos do tipo de contratação (opcional)"):
             for name, label, ftype in DYNAMIC_FIELDS[dyn_key]:
                 current = etp["dynamic"].get(name, "")
                 if ftype == "number":
@@ -868,23 +886,19 @@ def page_gerador():
                     etp["dynamic"][name] = st.text_input(label, value=str(current or ""), key=f"dyn_{name}")
 
     # 16 seções
-    st.subheader("3 · As 16 seções do ETP")
+    st.subheader("As 16 seções do ETP")
+    st.caption("⭐ = seção obrigatória (Lei 14.133/2021, art. 18, § 2º). Clique na seção para ver o que é obrigatório nela.")
     if st.button("Gerar texto-base de TODAS as seções por modelo (offline)", type="primary", use_container_width=True):
         fill_all_with_model()
         st.success("Texto-base gerado por modelo. Revise cada seção — os trechos com [PREENCHER: ...] precisam de você.")
         st.rerun()
-    tabs = st.tabs([f"{s['number']}. {s['title'].split('. ', 1)[-1][:24]}" for s in SECTIONS])
+    tabs = st.tabs([
+        f"{s['number']}. {'★ ' if s.get('isRequired') else ''}{s['title'].split('. ', 1)[-1][:24]}"
+        for s in SECTIONS
+    ])
     for tab, section in zip(tabs, SECTIONS):
         with tab:
             render_section_tab(section)
-
-    errors = validate(etp)
-    st.subheader("4 · Validação")
-    if errors:
-        for err in errors:
-            st.error(f"• {err}")
-    else:
-        st.success("✅ ETP válido: identificação e seções mínimas obrigatórias (2, 7, 8, 9 e 15 — incisos I, IV, VI, VIII e XIII) preenchidas.")
 
 
 def page_exportar():
@@ -1002,8 +1016,7 @@ def main():
                 st.rerun()
         st.caption("🔒 A chave digitada aqui não é gravada em nenhum arquivo nem enviada ao GitHub. Para deixar a IA sempre ativa no Streamlit Cloud, use Advanced settings → Secrets com OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.")
         st.divider()
-        done, total = mandatory_progress(st.session_state["etp"])
-        st.metric("Seções mínimas", f"{done}/{total} campos")
+        st.caption("⭐ = seção obrigatória (Lei 14.133/2021, art. 18, § 2º).")
         st.divider()
         if st.button("🗑️ Novo ETP (limpar tudo)", use_container_width=True):
             st.session_state["etp"] = new_etp()

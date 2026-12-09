@@ -16,10 +16,14 @@ deve ser mantido em qualquer cópia).
 - **As 16 seções do ETP**, na sequência do ETP Digital / Compras.gov.br
   — modelo: ETP 81/2026, UASG 158128 (`origem/etp-modelo-158128-000081-2026.pdf`),
   campos em `origem/section-templates.json`.
-- **Validação das seções mínimas obrigatórias: 2, 7, 8, 9 e 15**
-  (incisos I, IV, VI, VIII e XIII do art. 18, §1º), com as regras do
-  schema original (título 5–200, objeto 10–500, justificativa mín. 50
-  caracteres, UASG com 6 dígitos, valores ≥ 0).
+- **Seções obrigatórias marcadas na hora de preencher**: as seções 2, 7,
+  8, 9 e 15 (incisos I, IV, VI, VIII e XIII do art. 18, §1º) aparecem com
+  ★ nas abas e, ao abrir a seção, com um aviso verde dizendo o inciso e
+  quais campos são obrigatórios (marcados com *). Não há mais bloco de
+  validação na página de geração — a validação completa aparece só na
+  página “Exportar e salvar”, antes de baixar o documento. Regras do
+  schema original: título 5–200, objeto 10–500, justificativa mín. 50
+  caracteres, UASG com 6 dígitos, valores ≥ 0.
 - **Identificação**: órgão (padrão: IFMA), UASG, unidade demandante,
   responsável técnico, data e objeto.
 - **Tipo de contratação** (Geral, Obras, TI, Serviços, Materiais) com
